@@ -26,6 +26,28 @@ behave and it is not a fault.
 
 ## Current build
 
+`01-12-2026.38` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 38: **a company reply is no longer refused over a word.** Tejas's
+reply for Bharat Electronics (third of the Top 3, Shipping and marine) "was
+not saved": three red-flag categories in the tool's own words ("working
+capital", "margins", "order book") and three sources labelled "CLAIM".
+- A red-flag category in another spelling is read as the standard one
+  ("Customer Concentration", "data integrity", "debt", "pledge"); anything
+  else is kept as written, with a note. As before, such a flag is reported but
+  cannot bar the Top 3 on its own: the app does not guess which kill-switch
+  category was meant.
+- A source's evidence label in another form is read as the standard one
+  ("fact", "Calculated", "forecast"); one that cannot be read ("CLAIM") is kept
+  beside the source as `evidenceAsSent`, with a note. The label feeds no
+  score.
+- The prompt now says the six labels are the only ones (no CLAIM) and where
+  working capital, margins and order book go.
+- The real BEL reply is a fixture; `payload38.mjs` (12) checks it saves and
+  builds its report.
+
+## Build 37
+
 `26-11-2026.37` — methodology 2.0.0, payload schema 5.0.0, framework v5.
 
 Build 37: **company research, to the standard of the ICICI Securities

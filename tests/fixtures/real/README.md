@@ -66,3 +66,11 @@ tool's own prose notes between them. The notes report that follow-ups kept
 asking for EPS already sent. Replayed in build 35, the merge kept every
 figure; the repeated ask came from the app's own price check failing on the
 device and being reported as missing EPS. `finder35.mjs` replays the file.
+
+## `bel-company-27-11-2026.json` (build 38)
+
+Tejas's real company reply for Bharat Electronics, the third of the Top 3 in
+the Shipping and marine study, 27-11-2026. It was refused on import: three
+red-flag categories in the tool's own words ("working capital", "margins",
+"order book") and three sources labelled "CLAIM". `payload38.mjs` checks it
+now saves, with notes, and builds its report.

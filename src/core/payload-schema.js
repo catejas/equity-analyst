@@ -236,7 +236,17 @@ export function validatePayload(payload, { repair = true } = {}) {
       if (!isArr(c.redFlags)) e(`${at}: redFlags must be an array.`);
       else c.redFlags.forEach((fl, j) => {
         if (!isObj(fl)) { e(`${at}.redFlags[${j}] is not an object.`); return; }
-        if (!FLAG_CATEGORIES.includes(fl.category)) e(`${at}.redFlags[${j}]: category "${fl.category}" is not one of ${FLAG_CATEGORIES.join(', ')}.`);
+        /* Build 38 (Tejas, 01-12-2026: BEL refused over "working capital",
+           "margins" and "order book"). The same word in another spelling is
+           read as the category; anything else is kept as written, with a
+           note. ranking.js already treats an unknown category as a flag that
+           is reported but cannot bar the Top 3 on its own, because guessing
+           which of the kill-switch categories was meant would be inventing a
+           finding. Refusing the whole payload over the word was worse. */
+        const cat = normaliseFlagCategory(fl.category);
+        if (cat) { if (cat !== fl.category) { w(`${at}.redFlags[${j}]: category "${fl.category}" read as "${cat}".`); fl.category = cat; } }
+        else if (!isStr(fl.category)) e(`${at}.redFlags[${j}]: category is required.`);
+        else w(`${at}.redFlags[${j}]: category "${fl.category}" is not one of the standard ones; kept as written. It is reported, but cannot bar the Top 3 on its own.`);
         const flSev = normaliseSeverity(fl.severity);
         if (!flSev) e(`${at}.redFlags[${j}]: severity "${fl.severity}" is not readable as low, moderate or severe.`);
         else if (flSev !== fl.severity) { fl.severity = flSev; w(`${at}.redFlags[${j}]: severity read as "${flSev}".`); }
@@ -515,8 +525,15 @@ export function validatePayload(payload, { repair = true } = {}) {
         if (!isObj(s)) { e(`${at}.sources[${j}] is not an object.`); return; }
         if (!isStr(s.title)) e(`${at}.sources[${j}]: title is required.`);
         if (![1, 2, 3, 4].includes(s.tier)) e(`${at}.sources[${j}]: tier must be 1, 2, 3 or 4.`);
+        /* Build 38: a label in another case or form is read as the
+           standard one; one that cannot be read ("CLAIM") is kept beside the
+           source and the label is left blank, with a note. A source's label
+           feeds no score, so it is no reason to refuse the payload. */
         if (given(s.evidence) && !(s.evidence in EVIDENCE)) {
-          e(`${at}.sources[${j}]: evidence must be one of ${Object.keys(EVIDENCE).join(', ')}.`);
+          const ev = normaliseEvidence(s.evidence);
+          if (ev) { w(`${at}.sources[${j}]: evidence "${s.evidence}" read as ${ev}.`); s.evidence = ev; }
+          else { w(`${at}.sources[${j}] (${String(s.title || "").slice(0, 60)}): evidence "${s.evidence}" is not one of ${Object.keys(EVIDENCE).join(', ')}; kept as sent and not used as a label.`);
+            s.evidenceAsSent = s.evidence; s.evidence = null; }
         }
       });
       if (c.sources.every((s) => s.tier === 4)) {
@@ -766,6 +783,32 @@ function validateCompanyResearch(c, at, e, w) {
 
   if (given(c.esg) && !isObj(c.esg)) e(`${at}: esg must be an object.`);
   if (given(c.timeline) && !isArr(c.timeline)) e(`${at}: timeline must be an array.`);
+}
+
+/* Build 38. Readings of the two labels a research tool most often words in
+   its own way. */
+const squash = (v) => String(v).toLowerCase().replace(/[^a-z]/g, '');
+export function normaliseFlagCategory(v) {
+  if (typeof v !== 'string' || !v.trim()) return null;
+  const k = squash(v);
+  const hit = FLAG_CATEGORIES.find((c) => squash(c) === k);
+  if (hit) return hit;
+  const SYN = { customer: 'customerConcentration', clientconcentration: 'customerConcentration', concentration: 'customerConcentration',
+    debt: 'solvency', leverage: 'solvency', balancesheet: 'solvency', pledge: 'promoter', pledging: 'promoter',
+    dataquality: 'dataIntegrity', data: 'dataIntegrity', regulation: 'regulatory', legal: 'regulatory', litigation: 'regulatory',
+    cyclical: 'cyclicality', cycle: 'cyclicality', competitive: 'competition', tech: 'technology', geopolitical: 'geopolitics',
+    equitydilution: 'dilution', overvaluation: 'valuation' };
+  return SYN[k] || null;
+}
+export function normaliseEvidence(v) {
+  if (typeof v !== 'string' || !v.trim()) return null;
+  const k = squash(v);
+  const hit = Object.keys(EVIDENCE).find((c) => squash(c) === k);
+  if (hit) return hit;
+  const SYN = { facts: 'FACT', factual: 'FACT', reported: null, calculated: 'CALCULATION', computed: 'CALCULATION', calc: 'CALCULATION',
+    estimated: 'ESTIMATE', forecast: 'ESTIMATE', projection: 'ESTIMATE', assumed: 'ASSUMPTION', inferred: 'INFERENCE',
+    speculative: 'SPECULATION', rumour: 'SPECULATION', rumor: 'SPECULATION' };
+  return SYN[k] || null;
 }
 
 export function parsePayload(text) {

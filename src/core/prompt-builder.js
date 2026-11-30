@@ -335,7 +335,9 @@ A company whose sources are all Tier 4 is rejected. A company with no Tier 1
 source is flagged, because nothing about it rests on a filing.
 
 Every source entry takes an evidence label: FACT, CALCULATION, ESTIMATE,
-ASSUMPTION, INFERENCE or SPECULATION. Label honestly.
+ASSUMPTION, INFERENCE or SPECULATION. Label honestly, and use one of these six
+words exactly: a report that no filing confirms is INFERENCE, or SPECULATION
+when it is about what may happen. There is no CLAIM label.
 
 ═══════════════════════════════════════════════════════════════════
 3. RATINGS AND THEIR ANCHORS
@@ -900,7 +902,7 @@ including pledged shares.
       "riskQuality": { ${componentKeys('riskQuality')} },
       "dimensions": { ${DIRECT_DIMENSIONS.map((d) => `"${d}"`).join(', ')} },
 
-      "redFlags": [ { "category": "one of: ${list(FLAG_CATEGORIES)}", "severity": "low, moderate or severe", "detail": "" } ],
+      "redFlags": [ { "category": "exactly one of: ${list(FLAG_CATEGORIES)} (working capital and cash conversion go under accounting, margins and order book under execution; the specifics go in detail)", "severity": "low, moderate or severe", "detail": "" } ],
 
       "forensic": {
         "current": { "revenue": 0, "receivables": 0, "grossProfit": 0, "currentAssets": 0,
