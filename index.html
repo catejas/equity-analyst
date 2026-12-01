@@ -198,6 +198,13 @@ details .in{padding:0 14px 14px;}
 .ico-png{background:var(--grad-gold);border-color:transparent;color:var(--goldink);
   box-shadow:0 2px 8px rgba(224,138,30,.3);}
 .ico-sh{background:var(--surf);color:var(--ink2);}
+.ico-json{min-width:58px;}
+.fnotes{margin:2px 0 8px;}
+.fnotes > summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--ink2);list-style:none;}
+.fnotes > summary::-webkit-details-marker{display:none;}
+.fnotes > summary::before{content:'\25B8  ';}
+.fnotes[open] > summary::before{content:'\25BE  ';}
+.fnotes .hint{margin-top:6px;}
 .ico-sh{font-size:17px;font-weight:600;}
 .ico:disabled{opacity:.45;}
 .rv{border:1px solid var(--line);border-radius:10px;padding:12px 13px;margin-top:12px;background:var(--surf2);}
@@ -550,6 +557,29 @@ body.previewing{overflow:hidden;}
 .fwrow input{width:64px !important;flex:0 0 64px;text-align:right;padding:6px 8px;}
 @media (max-width:520px){ .fwgrid{grid-template-columns:1fr;} }
 .fsteplist{margin:8px 0 6px;padding-left:20px;font-size:12.5px;}
+/* Build 39: the Finder's status bar. */
+.fsteps > summary{list-style:none;cursor:pointer;display:block;padding:10px 12px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(46,124,246,.16),rgba(155,89,245,.12) 50%,rgba(242,178,51,.14));border:1px solid var(--line,#254060);}
+.fsteps > summary::-webkit-details-marker{display:none;}
+.fshead{display:block;font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--ink,#F3F6FA);}
+.fschips{display:flex;flex-wrap:wrap;gap:6px;}
+.fschip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 9px 4px 4px;border-radius:999px;
+  background:var(--surf2,#16324F);color:var(--ink3,#7F94AC);border:1px solid var(--line,#254060);white-space:nowrap;}
+.fschip em{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:10.5px;background:var(--line,#254060);color:var(--ink2,#AFC0D4);}
+.fschip.c1{--c:#2E7CF6}.fschip.c2{--c:#16A3A3}.fschip.c3{--c:#E0A030}.fschip.c4{--c:#9B59F5}.fschip.c5{--c:#E5517A}.fschip.c6{--c:#3FAE6A}
+.fschip.done{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--ink,#F3F6FA);border-color:color-mix(in srgb,var(--c) 55%,transparent);}
+.fschip.done em{background:var(--c);color:#fff;}
+.fschip.now{background:var(--c);color:#fff;border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent);}
+.fschip.now em{background:#fff;color:var(--c);}
+.fschip.run{animation:fsPulse 1.2s ease-in-out infinite;}
+@keyframes fsPulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 10%,transparent);}}
+.fsprog{height:7px;border-radius:5px;background:var(--line,#254060);margin-top:9px;overflow:hidden;}
+.fsprog i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#16A3A3,#2E7CF6,#9B59F5);transition:width .4s;}
+.fsprog.wait i{background:repeating-linear-gradient(45deg,#E0A030 0 10px,#F2B233 10px 20px);animation:fsSlide 1s linear infinite;background-size:28px 28px;}
+@keyframes fsSlide{to{background-position:28px 0;}}
+.fsmore{display:block;font-size:11px;color:var(--ink2,#AFC0D4);margin-top:8px;}
+.fsmore::after{content:'  \25BE  tap for the steps in detail';}
+.fsteps[open] .fsmore::after{content:'  \25B4  tap to fold';}
 .fsteplist li{margin:0 0 7px;}
 .fsteplist li > b{display:block;}
 .fsteplist li span{color:var(--ink2,#9AA4B8);}
@@ -573,8 +603,10 @@ body.previewing{overflow:hidden;}
 .obadge{display:inline-block;border:0;border-radius:9px;padding:1px 7px;margin:0 2px;font-size:10.5px;font-weight:700;line-height:15px;letter-spacing:.2px;cursor:pointer;vertical-align:1px;}
 .ob-published{background:#DDF2E6;color:#1E7A47;}.ob-guidance{background:#DDE9FA;color:#24569E;}.ob-past{background:#E7E7E9;color:#55565C;}
 .opair{white-space:nowrap;}.onote{display:block;font-size:11px;color:var(--mut,#777);margin-top:2px;}.onote.hidden{display:none;}
-#toolRow.armed,#toolRowCo.armed{outline:2px solid var(--gold);outline-offset:6px;border-radius:14px;}
-#toolRow.armed .btn,#toolRowCo.armed .btn{background:var(--surf);border-color:var(--gold);}
+#toolRow.armed,#toolRowCo.armed,#toolRowSolo.armed{outline:2px solid var(--gold);outline-offset:6px;border-radius:14px;}
+#toolRow.armed .btn,#toolRowCo.armed .btn,#toolRowSolo.armed .btn{background:var(--surf);border-color:var(--gold);}
+.runbox.pulse{animation:toolPulse 1.3s ease-in-out 3;}
+@keyframes toolPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,178,51,0);}50%{box-shadow:0 0 0 6px rgba(242,178,51,.45);}}
 /* Build 27: the paste box is marked the same way while Import is open, on the
    Sector and the Company page alike, so it is the obvious next thing to tap. */
 #importText.armed{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,178,51,.22);}
@@ -605,7 +637,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="01-12-2026.38";</script>
+<script>window.APP_BUILD="02-12-2026.39";</script>
 </head>
 <body>
 
@@ -641,11 +673,12 @@ body.previewing{overflow:hidden;}
        its own, then the AI tool buttons — the Company page's shape. -->
   <div class="card runbox" id="finderBox">
     <h2><span>Sector Finder</span> <span class="tag" id="finderTag">empty</span></h2>
+    <details class="fnotes"><summary>About the Sector Finder</summary>
     <p class="hint">Two stages. <b>Find Sectors</b> screens every sector in the app's list: its return
     against the Nifty 500 over 1, 2 and 3 years and the risk taken, its fundamentals, its three-year
     outlook and its valuation. The app shortlists the best ten. <b>Deep Dive</b> then studies the
     shortlist: government policy and Budgets, global and regional trends, money flows and risks.
-    The app scores all seven pillars and names the Top 3.</p>
+    The app scores all seven pillars and names the Top 3.</p></details>
     <div id="finderSteps"></div>
     <label for="finderVer">Version</label>
     <div class="selwrap"><select id="finderVer" disabled><option value="">— no saved screen —</option></select></div>
@@ -657,6 +690,11 @@ body.previewing{overflow:hidden;}
     </div>
     <button class="btn sm pri hidden" id="btnFinderDeep" style="margin:8px 0 0;width:100%;">Deep Dive on the Shortlist</button>
     <div id="finderTray"></div>
+    <!-- Build 39: the price check and the depth box sit under Deep Dive and
+         above Approve Top 3, where the next action is. -->
+    <div id="finderMsg" class="note" style="margin-top:8px;"></div>
+    <button class="btn sm hidden" id="btnFinderRecheck" style="margin:6px 0 0;">Check prices again</button>
+    <div id="finderDepth"></div>
     <div id="finderAge"></div>
     <div id="finderTable"></div>
     <div id="finderReview"></div>
@@ -668,12 +706,9 @@ body.previewing{overflow:hidden;}
       </div>
       <div class="doc-row">
         <span class="doc-name">Screen data<small>everything imported, joined &middot; one .json file</small></span>
-        <button class="btn xs" id="btnFinderExport" style="margin:0;">Export JSON</button>
+        <button class="ico ico-pdf ico-json" id="btnFinderExport" aria-label="Export JSON">JSON</button>
       </div>
     </div>
-    <div id="finderMsg" class="note" style="margin-top:8px;"></div>
-    <button class="btn sm hidden" id="btnFinderRecheck" style="margin:6px 0 0;">Check prices again</button>
-    <div id="finderDepth"></div>
   </div>
 
   <div id="secBoxes"></div>
@@ -4907,6 +4942,7 @@ if($('#btnSearch')) $('#btnSearch').addEventListener('click', function(){
   copyText(buildPrompt()).then(function(){
     self.textContent = 'Prompt copied';
     setPending('armed');
+    goToolRow();
     setTimeout(function(){ self.textContent = was; }, 2500);
   }).catch(function(){
     alert('Copying was blocked by the browser. Use one of the tool buttons instead.');
@@ -5428,22 +5464,42 @@ function deliverPrompt(text, message){
   LAST_PROMPT = text;
   copyText(text).then(function(){
     setPending('armed');
-    /* Take the person to the tool row rather than telling them it is somewhere
-       below. On the Company page it is past three company boxes, which is why
-       pressing Research there felt like nothing happened. */
-    var row = document.querySelector('#tab-company:not(.hidden) #toolRowCo')
-           || document.querySelector('#tab-sector:not(.hidden) #toolRow')
-           || $('#toolRowCo') || $('#toolRow');
-    if(row){
-      row.classList.add('armed');
-      try{ row.scrollIntoView({ behavior:'smooth', block:'center' }); }catch(e){}
-    }
     alert(message);
+    goToolRow();
   }).catch(function(){
-    alert('Copying was blocked by the browser. Pick a tool below and the app will copy again '
-      + 'as it opens.');
+    setPending('armed');
+    alert('Copying was blocked by the browser. Pick a tool in the gold box \u2014 the app copies '
+      + 'again as it opens.');
+    goToolRow();
   });
 }
+/* Build 39. Tejas: pressing Update did not take him to the gold AI tool box.
+   The row was looked for on the Sectors and Companies pages only, so on Solo
+   it fell back to a hidden row, and the Solo row had no gold frame at all.
+   The scroll also ran while the alert was open, which iPhone Safari drops.
+   Now the row on the page on show is found, framed and pulsed, and the page
+   scrolls to it once the alert is closed. */
+function visibleToolRow(){
+  var ids = [['#tab-solo', '#toolRowSolo'], ['#tab-company', '#toolRowCo'], ['#tab-sector', '#toolRow']];
+  for(var i = 0; i < ids.length; i++){
+    var sec = $(ids[i][0]);
+    if(sec && !sec.classList.contains('hidden')) return $(ids[i][1]);
+  }
+  return null;
+}
+function goToolRow(){
+  var row = visibleToolRow();
+  if(!row) return;
+  var box = row.closest('.card') || row;
+  row.classList.add('armed');
+  box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse');
+  setTimeout(function(){
+    try{ box.scrollIntoView({ behavior:'smooth', block:'center' }); }
+    catch(e){ try{ box.scrollIntoView(); }catch(e2){} }
+  }, 60);
+  setTimeout(function(){ box.classList.remove('pulse'); }, 4200);
+}
+window.goToolRow = goToolRow;
 
 /* ---------- rendering ---------- */
 function renderSectorPage(){
@@ -5774,24 +5830,81 @@ function finderTableHtml(sc, rec){
     + '; returns checked for ' + sc.counts.checked + '; deep dive done for ' + sc.counts.deepDone + ' of ' + sc.counts.shortlist + '.</div>';
 }
 /* Build 35: the steps, in order, each marked done as the screen gets there. */
-function finderStepsHtml(rec, sc){
+/* Build 39. Tejas: "use that box as a live progress bar and status bar when
+   it is folded; open it to read a little more." The folded box is a row of
+   six coloured steps with short names and, while prices are fetched, a live
+   bar with the count. Opened, it is the step-by-step guide it always was.
+   It stays folded unless opened, and stays as the person left it. */
+var FINDER_STEPS_OPEN = false, FINDER_LAST = { rec:null, sc:null }, FINDER_TICK = null;
+function finderSteps(rec, sc){
   var c = null; try{ c = rec ? EQ.completeness.completeness(rec.data) : null; }catch(e){}
   var pct = c ? c.pct : 0, v = rec && rec.data.verified, R = sc && sc.review || {};
-  var deepAll = sc && sc.counts.shortlist && sc.counts.deepDone >= sc.counts.shortlist;
-  var steps = [
-    [!!rec, 'Find Sectors', 'Copy the prompt and paste it in your research tool. It answers in 6 parts: type \u201cnext\u201d after each. Paste each part with Import Data (one at a time or all together), or use Import file if the tool made a .json file. The app joins the parts and saves once.'],
-    [!!(v && !v.error), 'Prices checked by the app', 'Automatic after every import and each time the app opens. Use <b>Check prices again</b> only if the message says the check failed or a sector shows “not checked”, or to refresh before the final PDF on a later day.'],
-    [pct >= 90 || deepAll, 'Fill the gaps', 'Copy follow-up prompt (in the depth box) and import the reply, until the screen is about 90% complete' + (rec ? ' (now ' + pct + '%)' : '') + '. The shortlist can still change until then.'],
-    [!!deepAll, 'Deep Dive', 'Once the gaps are filled and prices checked, so the shortlist of 10 is settled. Run it again only for a sector that newly enters the shortlist.'],
-    [!!(R.approved && R.approved.current), 'Review and approve the Top 3', 'Take a sector out or put one in with a note, then Approve Top 3.'],
-    [false, 'Research the Top 3 sectors, then their companies', 'From the Top 3 Sectors boxes below, then the Companies page.']
+  var deepAll = !!(sc && sc.counts.shortlist && sc.counts.deepDone >= sc.counts.shortlist);
+  var priced = !!(v && !v.error && !finderPricedNothing(v));
+  var approved = !!(R.approved && R.approved.current);
+  var studied = 0; try{ studied = approved ? top3Studies().length : 0; }catch(e){}
+  return [
+    { ok: !!rec, short: rec ? 'Update' : 'Find Sectors', name:'Find Sectors (Update once searched)',
+      text:'Copy the prompt and paste it in your research tool. It answers in 6 parts: type “next” after each. Paste each part with Import Data (one at a time or all together), or use Import file if the tool made a .json file. The app joins the parts and saves once. Later, Update brings the same screen up to date.' },
+    { ok: priced, short: priced && !FINDER_BUSY ? 'Prices Checked' : 'Fetching Prices', name:'Prices checked by the app',
+      text:'Automatic after every import and each time the app opens; if the price source does not answer, the app tries again by itself. Use <b>Check prices again</b> only to refresh before the final PDF on a later day.' },
+    { ok: pct >= 90 || deepAll, short:'Fill the Gaps' + (rec ? ' ' + pct + '%' : ''), name:'Fill the gaps',
+      text:'Copy follow-up prompt (in the depth box) and import the reply, until the screen is about 90% complete' + (rec ? ' (now ' + pct + '%)' : '') + '. The shortlist can still change until then.' },
+    { ok: deepAll, short:'Deep Dive', name:'Deep Dive',
+      text:'Once the gaps are filled and prices checked, so the shortlist of 10 is settled. Run it again only for a sector that newly enters the shortlist.' },
+    { ok: approved, short:'Approve Top 3', name:'Review and approve the Top 3',
+      text:'Take a sector out or put one in with a note, then Approve Top 3.' },
+    { ok: studied >= 3, short:'Research Top 3' + (approved && studied < 3 ? ' ' + studied + '/3' : ''), name:'Research the Top 3 sectors, then their companies',
+      text:'From the Top 3 Sectors boxes below, then the Companies page.' }
   ];
-  var next = steps.findIndex(function(x){ return !x[0]; });
-  return '<details class="fdet fsteps"' + (R.approved && R.approved.current ? '' : ' open') + '><summary>How to use the Finder'
-    + (next >= 0 ? ' <span class="sub2">next: step ' + (next + 1) + '</span>' : '') + '</summary><ol class="fsteplist">'
-    + steps.map(function(x, i){ return '<li class="' + (x[0] ? 'done' : i === next ? 'now' : '') + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></li>'; }).join('')
+}
+function finderBarHtml(rec, sc){
+  var steps = finderSteps(rec, sc), st = FINDER_STATE || { phase:"idle" };
+  var working = FINDER_BUSY || st.phase === 'retry';
+  var next = working ? 1 : steps.findIndex(function(x){ return !x.ok; });
+  var head, prog = '';
+  if(FINDER_BUSY){
+    var pc = st.total ? Math.round(100 * st.done / st.total) : 4;
+    head = 'Step 2 · ' + (st.phase === 'valuation' ? 'Working out P/E history, wait… ' : 'Fetching Prices, wait… ')
+      + (st.total ? st.done + ' of ' + st.total + ' sectors' : 'connecting');
+    prog = '<div class="fsprog"><i style="width:' + Math.max(4, pc) + '%"></i></div>';
+  } else if(st.phase === 'retry'){
+    var secs = Math.max(0, Math.ceil((st.retryAt - Date.now()) / 1000));
+    head = 'Step 2 · Fetching Prices: ' + esc(st.note || 'no answer yet') + ', trying again in ' + secs + 's';
+    prog = '<div class="fsprog wait"><i style="width:100%"></i></div>';
+  } else if(next < 0){
+    head = 'All six steps done';
+  } else {
+    head = 'Step ' + (next + 1) + ' · ' + steps[next].short.replace(/ \d+%$|\s\d\/3$/, '')
+      + (next === 1 && st.phase === 'failed' ? ': the price source did not answer; tap Check prices again' : '')
+      + (next === 2 && rec ? ' (' + steps[2].short.split(' ').pop() + ')' : '');
+  }
+  return '<span class="fshead">' + head + '</span>'
+    + '<span class="fschips">' + steps.map(function(x, i){
+        var cls = (i === 1 && working) ? 'now run' : x.ok ? 'done' : i === next ? 'now' : '';
+        return '<span class="fschip c' + (i + 1) + ' ' + cls + '"><em>' + (x.ok && !(i === 1 && working) ? '✓' : i + 1) + '</em>' + esc(x.short) + '</span>';
+      }).join('') + '</span>' + prog;
+}
+function finderStepsHtml(rec, sc){
+  FINDER_LAST = { rec: rec, sc: sc };
+  var steps = finderSteps(rec, sc);
+  var next = (FINDER_BUSY || (FINDER_STATE && FINDER_STATE.phase === "retry")) ? 1 : steps.findIndex(function(x){ return !x.ok; });
+  return '<details class="fdet fsteps"' + (FINDER_STEPS_OPEN ? ' open' : '') + '><summary><span class="fsbar" id="fsBar">'
+    + finderBarHtml(rec, sc) + '</span><span class="fsmore">How to use the Finder</span></summary><ol class="fsteplist">'
+    + steps.map(function(x, i){ return '<li class="' + (x.ok ? 'done' : i === next ? 'now' : '') + '"><b>' + x.name + '</b><span>' + x.text + '</span></li>'; }).join('')
     + '</ol><div class="hint">Some figures are published nowhere (sector money flows from NSDL, disbursement of small schemes, forecasts for small companies). The app keeps asking for them, and the depth box says which are still being searched.</div></details>';
 }
+/* Live: only the bar is redrawn while the check runs. */
+function finderStatus(){
+  var bar = document.getElementById('fsBar');
+  if(bar) bar.innerHTML = finderBarHtml(FINDER_LAST.rec, FINDER_LAST.sc);
+  var live = FINDER_BUSY || FINDER_STATE.phase === 'retry';
+  if(live && !FINDER_TICK) FINDER_TICK = setInterval(finderStatus, 1000);
+  if(!live && FINDER_TICK){ clearInterval(FINDER_TICK); FINDER_TICK = null; }
+}
+document.addEventListener('toggle', function(ev){
+  if(ev.target && ev.target.classList && ev.target.classList.contains('fsteps')) FINDER_STEPS_OPEN = ev.target.open;
+}, true);
 function renderFinder(){
   var box = $('#finderBox'); if(!box) return;
   var rec = finderRecord(), sc = finderScore(rec);
@@ -5966,9 +6079,49 @@ var FINDER_BUSY = false, FINDER_AGAIN = null;
 function finderNeedsCheck(rec){
   if(!rec || !rec.data) return false;
   var v = rec.data.verified;
-  return !v || !!v.error || v.stamp !== EQ.finder.finderStamp(rec.data);
+  return !v || !!v.error || v.stamp !== EQ.finder.finderStamp(rec.data) || finderPricedNothing(v);
 }
+/* Build 39. A check that reached no price at all (no benchmark, no sector)
+   is a check that did not happen, not a result. Tejas saw "returns checked
+   for 0" after every Update while Check prices again worked a minute later:
+   the first requests after coming back from the AI app fail while the phone's
+   connection wakes, and the empty result was saved as if it were final. */
+function finderPricedNothing(v){
+  return !!v && !v.benchmark && !v.benchmark500 && !Object.keys(v.sectors || {}).length;
+}
+/* What the status bar shows while the app works (build 39). */
+var FINDER_STATE = { phase:'idle', done:0, total:0, retryAt:0, note:'' };
+var FINDER_RETRY = { id:null, n:0, timer:null, stamp:null };
+var FINDER_RETRY_WAIT = [6000, 20000, 60000, 180000];
+function finderRetryLater(id, stamp, why){
+  if(FINDER_RETRY.timer){ clearTimeout(FINDER_RETRY.timer); FINDER_RETRY.timer = null; }
+  if(FINDER_RETRY.id !== id || FINDER_RETRY.stamp !== stamp){ FINDER_RETRY = { id:id, n:0, timer:null, stamp:stamp }; }
+  if(FINDER_RETRY.n >= FINDER_RETRY_WAIT.length){ FINDER_STATE = { phase:'failed', done:0, total:0, retryAt:0, note:why }; finderStatus(); return false; }
+  var wait = FINDER_RETRY_WAIT[FINDER_RETRY.n++];
+  FINDER_STATE = { phase:'retry', done:0, total:0, retryAt:Date.now() + wait, note:why };
+  finderStatus();
+  FINDER_RETRY.timer = setTimeout(function(){
+    FINDER_RETRY.timer = null;
+    if(navigator.onLine === false){ window.addEventListener('online', function go(){ window.removeEventListener('online', go); verifyFinder(id); }); return; }
+    verifyFinder(id);
+  }, wait);
+  return true;
+}
+/* Coming back to the app, or the connection returning, runs a check that is
+   still owed. */
+function finderWake(){
+  if(FINDER_BUSY || !window.EQ || !EQ.finder) return;
+  var last = finderRecords().slice(-1)[0];
+  if(last && finderNeedsCheck(last)){
+    if(FINDER_RETRY.timer){ clearTimeout(FINDER_RETRY.timer); FINDER_RETRY.timer = null; }
+    setTimeout(function(){ verifyFinder(last.id); }, 1500);
+  }
+}
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') finderWake(); });
+window.addEventListener('online', finderWake);
 function finderProgress(phase, done, total){
+  FINDER_STATE = { phase: phase === 'returns' ? 'returns' : 'valuation', done:done, total:total, retryAt:0, note:'' };
+  finderStatus();
   if(!$('#finderMsg')) return;
   $('#finderMsg').textContent = phase === 'returns'
     ? 'Checking returns against index and stock prices: ' + done + ' of ' + total + ' sectors…'
@@ -5983,9 +6136,21 @@ function verifyFinder(id){
   if(FINDER_BUSY){ FINDER_AGAIN = id; return Promise.resolve(false); }
   var rec = recById(id); if(!rec) return Promise.resolve(false);
   FINDER_BUSY = true;
+  if(FINDER_RETRY.timer){ clearTimeout(FINDER_RETRY.timer); FINDER_RETRY.timer = null; }
+  FINDER_STATE = { phase:'start', done:0, total:0, retryAt:0, note:'' };
+  finderStatus();
   if($('#btnFinderRecheck')) $('#btnFinderRecheck').disabled = true;
   if($('#finderMsg')) $('#finderMsg').textContent = 'Checking the returns against index and stock prices…';
-  return EQ.prices.loadInstrumentMap().then(function(map){
+  /* Build 39: a short wait for the connection before the first request, so a
+     check started the moment the person returns from the AI app does not
+     spend its retries on a radio that is still waking. */
+  var settle = new Promise(function(res){
+    if(navigator.onLine === false){
+      var done = false, go = function(){ if(done) return; done = true; window.removeEventListener('online', go); res(); };
+      window.addEventListener('online', go); setTimeout(go, 15000);
+    } else setTimeout(res, 400);
+  });
+  return settle.then(function(){ return EQ.prices.loadInstrumentMap(); }).then(function(map){
     return EQ.finder.verifyReturns(rec.data, {
       /* Daily prices for the returns; monthly over six years for the
          companies' P/E history (build 31). */
@@ -5993,7 +6158,8 @@ function verifyFinder(id){
       keyFor: function(sym, isin){ return EQ.prices.instrumentKeyFor(sym, map, isin || null); },
       onProgress: finderProgress,
       /* Build 35: what the last check priced is kept where the feed fails. */
-      previous: rec.data.verified || null
+      previous: rec.data.verified || null,
+      quitIfNoBenchmark: true
     });
   }).then(function(v){
     FINDER_BUSY = false;
@@ -6007,8 +6173,29 @@ function verifyFinder(id){
       finderAfter();
       return false;
     }
+    if(finderPricedNothing(v)){
+      finderUnreached(hit, lib);
+      var again = finderRetryLater(id, v.stamp, 'The price source did not answer');
+      if($('#finderMsg')) $('#finderMsg').textContent = again
+        ? 'The price source did not answer yet. The app tries again by itself in a few seconds; nothing to press.'
+        : 'The price source could not be reached after several tries, so the returns are the research’s own, marked "not checked". The app tries again when you next open it, or tap Check prices again.';
+      renderFinder();
+      finderAfter();
+      return false;
+    }
     hit.data.verified = v;
     libWrite(lib);
+    /* Some sectors or P/E histories missed: one more pass by itself, the
+       same as pressing Check prices again (what priced is kept). */
+    var partial = (v.failed || []).length + (v.valuationFailed || []).length;
+    if(FINDER_RETRY.id !== id || FINDER_RETRY.stamp !== v.stamp) FINDER_RETRY = { id:id, n:0, timer:null, stamp:v.stamp };
+    if(partial && !FINDER_RETRY.partial){
+      FINDER_RETRY.partial = true;
+      FINDER_RETRY.n = Math.max(FINDER_RETRY.n, 1);
+      finderRetryLater(id, v.stamp, partial + ' still to price');
+    } else {
+      FINDER_STATE = { phase:'done', done:0, total:0, retryAt:0, note: partial ? partial + ' could not be priced' : '' };
+    }
     var n = Object.keys(v.sectors || {}).length, nv = Object.keys(v.valuation || {}).length;
     if($('#finderMsg')) $('#finderMsg').textContent = n
       ? 'Returns over 1, 2 and 3 years, volatility and falls checked by the app for ' + n + ' sector' + (n === 1 ? '' : 's')
@@ -6027,24 +6214,31 @@ function verifyFinder(id){
     FINDER_BUSY = false;
     if($('#btnFinderRecheck')) $('#btnFinderRecheck').disabled = false;
     var lib = libRead(), hit = lib.filter(function(r){ return r.id === id; })[0];
+    var again = false;
     if(hit){
-      var names = (hit.data.sectors || []).map(function(x){ return x && x.name; }).filter(Boolean);
-      var old = hit.data.verified;
-      /* Build 35: a check that could not run keeps the last one it had, and
-         never asks the research tool for EPS it has already sent. */
-      hit.data.verified = old && !old.error && Object.keys(old.sectors || {}).length
-        ? Object.assign({}, old, { error: true, errorAt: new Date().toISOString(), stamp: EQ.finder.finderStamp(hit.data) })
-        : { at: new Date().toISOString(), benchmark: null, sectors: {}, failed: names,
-            valuation: {}, valuationFailed: [], error: true, stamp: EQ.finder.finderStamp(hit.data) };
-      libWrite(lib);
+      finderUnreached(hit, lib);
+      again = finderRetryLater(id, EQ.finder.finderStamp(hit.data), 'The price source did not answer');
     }
-    if($('#finderMsg')) $('#finderMsg').textContent = 'The price source could not be reached, so the returns are the research’s own, marked "not checked". The next follow-up asks the research for them. Tap Check prices again to retry.';
+    if($('#finderMsg')) $('#finderMsg').textContent = again
+      ? 'The price source did not answer yet. The app tries again by itself in a few seconds; nothing to press.'
+      : 'The price source could not be reached, so the returns are the research’s own, marked "not checked". The next follow-up asks the research for them. Tap Check prices again to retry.';
     renderFinder();
     finderAfter();
     return false;
   });
 }
 window.verifyFinder = verifyFinder;
+/* A check that reached nothing: the last good one is kept, marked failed, or
+   every sector is recorded as unchecked (builds 31 and 35). */
+function finderUnreached(hit, lib){
+  var names = (hit.data.sectors || []).map(function(x){ return x && x.name; }).filter(Boolean);
+  var old = hit.data.verified;
+  hit.data.verified = old && !old.error && Object.keys(old.sectors || {}).length
+    ? Object.assign({}, old, { error: true, errorAt: new Date().toISOString(), stamp: EQ.finder.finderStamp(hit.data) })
+    : { at: new Date().toISOString(), benchmark: null, sectors: {}, failed: names,
+        valuation: {}, valuationFailed: [], error: true, stamp: EQ.finder.finderStamp(hit.data) };
+  libWrite(lib);
+}
 /* The Sector Screen PDF is built from the screen on show, with the one before
    it for what moved. */
 document.addEventListener('input', function(ev){
@@ -6318,10 +6512,12 @@ function copyTopUp(data, what){
   if(!text){ alert('Nothing is missing from ' + what + '.'); return; }
   LAST_PROMPT = text;
   copyText(text).then(function(){
+    setPending('armed');
     alert('Follow-up prompt copied for ' + what + '.\n\nPaste it into the SAME chat that produced '
-      + 'the original research, so the tool still has its sources. Copy the json block it '
-      + 'returns and bring it back with the same Import button — the app adds it to what is '
-      + 'saved rather than replacing it.');
+      + 'the original research, so the tool still has its sources (the gold box below opens the tool). '
+      + 'Copy the json block it returns and bring it back with the same Import button — the app adds '
+      + 'it to what is saved rather than replacing it.');
+    goToolRow();
   }).catch(function(){
     alert('Copying was blocked by the browser. Tap the button once more.');
   });

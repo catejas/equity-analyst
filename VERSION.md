@@ -26,7 +26,27 @@ behave and it is not a fault.
 
 ## Current build
 
-`01-12-2026.38` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`02-12-2026.39` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 39: **prices are checked by themselves, and every prompt leads to the
+gold tool box.**
+- Every copied prompt (Update, Find Sectors, Deep Dive, Top 3 sector and
+  company boxes, Solo, follow-up) now takes the page to the gold AI tool box
+  on the page on show, after the message is closed, with a short pulse. The
+  Solo page's box had no gold frame at all; it has now.
+- The automatic price check after an import no longer saves "checked for 0".
+  A check that reaches no price at all is a check that did not happen: the
+  app waits for the connection, retries by itself (6 s, 20 s, 1 min, 3 min),
+  and again when the app comes back to the screen or the connection returns.
+  A check that misses some sectors runs once more by itself, as Check prices
+  again does.
+- "How to use the Finder" is folded into a coloured status bar: six steps
+  with short names (Find Sectors or Update, Fetching Prices, Fill the Gaps,
+  Deep Dive, Approve Top 3, Research Top 3) and a live bar while prices are
+  fetched. Opened, it shows the steps in detail.
+- The notes under Sector Finder are folded. The price-check message, Check
+  prices again and the depth box (Copy follow-up prompt) now sit under Deep
+  Dive and above Approve Top 3. Export JSON is a solid blue button like PDF.
 
 Build 38: **a company reply is no longer refused over a word.** Tejas's
 reply for Bharat Electronics (third of the Top 3, Shipping and marine) "was

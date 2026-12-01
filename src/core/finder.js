@@ -920,7 +920,7 @@ export function politeFetch(fn, { limit = 4, tries = 3, backoff = [800, 2000, 40
 }
 const epsSig = (b) => arr(b && b.eps).filter((e) => e && isNum(e.eps)).map((e) => S(e.fy != null ? e.fy : e.year) + ':' + e.eps).sort().join('|') + '|' + (isNum(b && b.epsTtm) ? b.epsTtm : '');
 
-export async function verifyReturns(d, { fetchBars: rawFetch, keyFor, now = new Date(), onProgress, previous = null, limit = 4, sleep } = {}) {
+export async function verifyReturns(d, { fetchBars: rawFetch, keyFor, now = new Date(), onProgress, previous = null, limit = 4, sleep, quitIfNoBenchmark = false } = {}) {
   const result = { at: now.toISOString(), benchmark: null, sectors: {}, failed: [], stamp: finderStamp(d) };
   const tell = (phase, done, total) => { try { if (typeof onProgress === 'function') onProgress(phase, done, total); } catch (e) { /* the page's display only */ } };
   if (!d || typeof rawFetch !== 'function') return result;
@@ -946,6 +946,14 @@ export async function verifyReturns(d, { fetchBars: rawFetch, keyFor, now = new 
   const b500 = await firstIndex(indexKeys(BENCHMARK_BROAD));
   const b50 = await firstIndex(indexKeys(S(d.benchmark && d.benchmark.name) || BENCHMARK).concat(indexKeys(BENCHMARK)));
   const benchW = (b500 || b50 || {}).w || null;
+  /* Build 39. Neither benchmark answered: the price source is not reachable
+     right now (the page asks for this; the Nifty indices always exist there). Stop here rather than spend minutes retrying every sector,
+     and let the page try the whole check again shortly. */
+  if (quitIfNoBenchmark && !b500 && !b50) {
+    result.unreached = true;
+    result.failed = arr(d.sectors).map((r) => r && S(r.name)).filter(Boolean);
+    return result;
+  }
   if (b50) result.benchmark = { ...priceMetrics(b50.w), basis: 'index', of: BENCHMARK };
   if (b500) result.benchmark500 = { ...priceMetrics(b500.w), basis: 'index', of: BENCHMARK_BROAD };
   result.relativeTo = b500 ? BENCHMARK_BROAD : BENCHMARK;
