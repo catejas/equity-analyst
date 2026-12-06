@@ -2285,6 +2285,175 @@ function eqChecks(c, p){
   return out;
 }
 
+/* ===================== Build 42: coverage between reports ===================== */
+function eqCallsFor(sym){
+  try{ return (typeof window !== 'undefined' && typeof window.callsFor === 'function') ? arr(window.callsFor(sym)) : []; }catch(e){ return []; }
+}
+/* Two years of price, our target and the bear case as level lines, and the
+   points where past calls were made. */
+function figPriceTarget(c){
+  var K = CH_(), ph = c && c.priceHistory, call = c && c.call;
+  if(!K || !ph || !arr(ph.closes).length || !call) return '';
+  var cl = arr(ph.closes), dt = arr(ph.dates);
+  var step = Math.max(1, Math.ceil(cl.length / 104));
+  var idx = []; for(var i = 0; i < cl.length; i += step) idx.push(i);
+  if(idx[idx.length - 1] !== cl.length - 1) idx.push(cl.length - 1);
+  var cats = idx.map(function(i, k){ var d = S(dt[i]); return (k % 13 === 0 || k === idx.length - 1) && d ? d.slice(0, 7) : ''; });
+  var series = [{ name:'Price', values: idx.map(function(i){ return cl[i]; }) },
+    { name:'Target ₹' + n(call.target,0), values: idx.map(function(){ return call.target; }), dashed:true, color:'#1E7A47' }];
+  if(isNum_(call.bear)) series.push({ name:'Bear case ₹' + n(call.bear,0), values: idx.map(function(){ return call.bear; }), dashed:true, color:'#B03A2E' });
+  var gap = (call.target / cl[cl.length - 1] - 1) * 100;
+  return K.lines({ title:(S(c.name) || S(c.symbol)) + ': price against our target', source:'Prices: ' + (S(ph.source) || 'the price feed') + '; target computed by the application',
+    categories:cats, series:series, unit:'₹', wide:true, yFmt:function(v){ return n(v,0); },
+    note:'The last close is ' + n(cl[cl.length - 1],2) + '; the target of ' + n(call.target,2) + ' is ' + (gap >= 0 ? n(gap,1) + '% above it' : n(-gap,1) + '% below it') + '. Rating: ' + e(S(call.rating)) + '.' });
+}
+function eqCallHistory(c){
+  var h = eqCallsFor(c.symbol);
+  if(!h.length) return '';
+  var rows = h.map(function(x, i){
+    var pr = h[i - 1];
+    var ch = !pr ? 'Initiated' : pr.rating !== x.rating ? pr.rating + ' → ' + x.rating : x.target > pr.target ? 'Target raised' : x.target < pr.target ? 'Target cut' : 'Reiterated';
+    return { cells:[e(String(dmy(x.at)).slice(0, 10)), e(S(x.rating)), '₹' + n(x.target,2), '₹' + n(x.price,2), (x.upsidePct >= 0 ? '+' : '') + n(x.upsidePct,1) + '%', e(ch)] };
+  }).reverse();
+  return tbl(['Date','Rating','Target','Price then','Upside then','Change'], rows, { num:[2,3,4] })
+    + '<div class="mut" style="margin-top:1.5mm">Every call the application has recorded for this company, newest first. Ratings by the bands: Buy above +15%, Hold −5% to +15%, Reduce −15% to −5%, Sell below −15%.</div>';
+}
+function eqRisksToCall(c){
+  var r = c.risksToCall; if(!r) return '';
+  var rows = [];
+  arr(r.upside).forEach(function(x){ if(S(x.risk)) rows.push({ cells:['<span class="pos">Upside</span>', e(S(x.risk)), isNum_(x.valuePerShare) ? '₹' + n(x.valuePerShare,2) : '&mdash;'] }); });
+  arr(r.downside).forEach(function(x){ if(S(x.risk)) rows.push({ cells:['<span class="neg">Downside</span>', e(S(x.risk)), isNum_(x.valuePerShare) ? '₹' + n(x.valuePerShare,2) : '&mdash;'] }); });
+  return rows.length ? tbl(['Way','What would move the target','Value a share'], rows, { num:[2] }) : '';
+}
+function eqResultLines(rn, unit){
+  var NAME = { revenue:'Revenue', ebitda:'EBITDA', netProfit:'Net profit', epsDiluted:'EPS, diluted (₹)' };
+  var pc = function(v){ return v == null ? '&mdash;' : '<span class="' + (v < 0 ? 'neg' : '') + '">' + (v >= 0 ? '+' : '') + n(v,1) + '%</span>'; };
+  return tbl([e(rn.quarter) + (rn.filed ? ' (filed)' : '') + ' · ' + e(unit), 'Actual', 'Year on year', 'Quarter on quarter', 'Our estimate', 'Against it', 'Consensus', 'Against it'],
+    arr(rn.lines).map(function(l){ return { cells:[NAME[l.key] || l.key, n(l.actual,2), pc(l.yoyPct), pc(l.qoqPct), l.estimate == null ? '&mdash;' : n(l.estimate,2), pc(l.vsEstimatePct), l.consensus == null ? '&mdash;' : n(l.consensus,2), pc(l.vsConsensusPct)] }; }),
+    { num:[1,2,3,4,5,6,7] });
+}
+function eqResultsBlock(c, p){
+  var rn = c.resultNote; if(!rn || !rn.available) return '';
+  var unit = moneyUnit(p) || '';
+  var nx = rn.next || {}, est = nx.estimate || {};
+  return '<p>The latest reported quarter is <b>' + e(rn.quarter) + '</b>: ' + (rn.verdict === 'beat' || rn.verdict === 'miss' || rn.verdict === 'in line'
+      ? 'net profit was <b>' + e(rn.verdict) + '</b> against ' + e(rn.verdictOn) + '.' : 'it is ' + e(rn.verdict) + '.') + '</p>'
+    + eqResultLines(rn, unit)
+    + '<p style="margin-top:2mm"><b>Next: ' + e(S(nx.quarter)) + '</b>' + (nx.date ? ', due ' + e(S(nx.date)) : '') + '. Our estimate: revenue '
+      + (isNum_(est.revenue) ? n(est.revenue,0) : '&mdash;') + ', EBITDA ' + (isNum_(est.ebitda) ? n(est.ebitda,0) : '&mdash;') + ', net profit '
+      + (isNum_(est.netProfit) ? n(est.netProfit,0) : '&mdash;') + ' (' + e(unit) + '; ' + e(S(est.revenueBasis)) + ').'
+      + (nx.consensus && isNum_(nx.consensus.netProfit) ? ' Consensus net profit ' + n(nx.consensus.netProfit,0) + '.' : '') + '</p>';
+}
+function eqGuidance(c){
+  var g = arr(c.guidance).filter(function(x){ return S(x.item); }); if(!g.length) return '';
+  var met = g.filter(function(x){ return /met/i.test(S(x.status)); }).length, missed = g.filter(function(x){ return /miss/i.test(S(x.status)); }).length;
+  return '<p>Management met ' + met + ' and missed ' + missed + ' of the ' + (met + missed) + ' targets that have come due' + (g.length > met + missed ? '; ' + (g.length - met - missed) + ' are pending' : '') + '.</p>'
+    + tbl(['Said','Promise','Target','Outcome','Status'], g.map(function(x){ return { cells:[e(S(x.said)), e(S(x.item)), e(S(x.target)), e(S(x.outcome)),
+      '<span class="' + (/miss/i.test(S(x.status)) ? 'neg' : /met/i.test(S(x.status)) ? 'pos' : 'mut') + '">' + e(S(x.status)) + '</span>'] }; }));
+}
+function eqCredit(c){
+  var r = arr(c.creditRating).filter(function(x){ return S(x.rating); }); if(!r.length) return '';
+  return tbl(['Agency','Instrument','Rating','Outlook','Action','Date'], r.map(function(x){ return { cells:[e(S(x.agency)), e(S(x.instrument)), '<b>' + e(S(x.rating)) + '</b>', e(S(x.outlook)), e(S(x.action)), e(S(x.date))] }; }))
+    + (r.some(function(x){ return S(x.rationale); }) ? '<div class="note">' + r.filter(function(x){ return S(x.rationale); }).map(function(x){ return e(S(x.agency)) + ': ' + e(S(x.rationale)); }).join(' · ') + '</div>' : '');
+}
+function eqOwnDetail(c){
+  var o = c.ownershipDetail; if(!o) return '';
+  var out = '';
+  if(isNum_(o.pledgePct)) out += '<p>Promoter shares pledged: <b>' + n(o.pledgePct,2) + '%</b>' + (S(o.asOf) ? ' (' + e(S(o.asOf)) + ')' : '') + '.</p>';
+  if(arr(o.mfSchemes).length) out += tbl(['Mutual-fund scheme','Holding','Change in the quarter'], arr(o.mfSchemes).map(function(x){ return { cells:[e(S(x.scheme)), n(x.pct,2) + '%', isNum_(x.changeQoQ) ? (x.changeQoQ >= 0 ? '+' : '') + n(x.changeQoQ,2) + ' pts' : '&mdash;'] }; }), { num:[1,2] });
+  var deals = arr(o.bulkDeals).map(function(x){ return { cells:[e(S(x.date)), 'Bulk or block deal', e(S(x.party)), e(S(x.side)), isNum_(x.shares) ? n(x.shares,0) + ' shares at ₹' + n(x.price,2) : ''] }; })
+    .concat(arr(o.insiderTrades).map(function(x){ return { cells:[e(S(x.date)), 'Insider', e(S(x.person)), e(S(x.side)), isNum_(x.valueCr) ? '₹' + n(x.valueCr,2) + ' Crs' : ''] }; }));
+  if(deals.length) out += tbl(['Date','Kind','Who','Side','Size'], deals);
+  return out;
+}
+function eqEsg(c){
+  var g = c.esgBrsr; if(!g || !S(g.reportYear)) return '';
+  var rows = [['Scope 1 emissions (tCO₂e)', g.scope1], ['Scope 2 emissions (tCO₂e)', g.scope2], ['Energy from renewables', g.renewableEnergyPct, '%'],
+    ['Water used (kilolitres)', g.waterKl], ['Women on the board', g.womenOnBoardPct, '%'], ['Lost-time injury frequency rate', g.ltifr]]
+    .filter(function(x){ return isNum_(x[1]); }).map(function(x){ return { cells:[x[0], n(x[1], x[2] ? 1 : 0) + (x[2] || '')] }; });
+  return (rows.length ? tbl(['From the BRSR, ' + e(S(g.reportYear)), 'Reading'], rows, { num:[1] }) : '')
+    + (arr(g.controversies).filter(function(x){ return S(x); }).length ? '<div class="note"><b>Controversies:</b> ' + arr(g.controversies).filter(function(x){ return S(x); }).map(function(x){ return e(S(x)); }).join('; ') + '</div>' : '');
+}
+
+/* The result note: two to four pages on the quarter, the next one, and what
+   it does to the call. */
+function buildResultNote(p, lang){
+  lang = lang || 'en';
+  var rep = eqRep(p), c = eqCo(p, (p && p.companyIndex) || 0), out = '', no = 0;
+  function S3(t){ no += 1; return sec(no < 10 ? '0' + no : String(no), t); }
+  var rn = c.resultNote || {}, call = c.call;
+  var leadIn = '<div style="height:3mm"></div><div class="eyebrow en">Result Note &nbsp;·&nbsp; ' + e(S(rn.quarter) || 'latest quarter') + '</div>'
+    + '<h1 class="en" style="margin-top:1.5mm;font-size:14.3pt">' + EN(e(S(c.name) || S(c.symbol))) + '</h1>'
+    + '<div class="mut" style="margin-top:1mm;font-size:7.9pt">' + e(S(c.symbol)) + ' &nbsp;·&nbsp; ' + e(dmy(new Date().toISOString())) + '</div>'
+    + '<div style="height:.9mm;background:var(--accent);width:22mm;margin:3mm 0 4mm"></div>'
+    + (call ? '<div class="vb"><div class="h">The call</div><div class="c"><div class="v">' + e(S(call.rating)) + ' · target ₹' + n(call.target,2)
+      + ' · price ₹' + n(call.price,2) + ' · ' + (call.upsidePct >= 0 ? '+' : '') + n(call.upsidePct,1) + '%</div>'
+      + '<div class="lead" style="margin-top:2mm">' + (rn.available ? ((rn.verdict === 'beat' || rn.verdict === 'miss' || rn.verdict === 'in line')
+          ? 'Net profit for ' + e(rn.quarter) + ' was a ' + e(rn.verdict) + ' against ' + e(rn.verdictOn) + '.'
+          : e(rn.quarter) + ' is not judged beat or miss: the research gave no consensus for it, and the company’s quarterly pattern could not be read.') : e(S(rn.reason))) + '</div></div></div>' : '');
+  if(rn.available){
+    out += S3('The quarter') + eqResultLines(rn, moneyUnit(p) || '');
+    var re = c.operating && c.operating.recentEvent;
+    if(re && arr(re.highlights).length) out += S3('What the company said') + eqList(re.highlights)
+      + (S(re.nextQuarterGuidance) ? '<p><b>Guidance for the next quarter:</b> ' + e(S(re.nextQuarterGuidance)) + '</p>' : '');
+    out += S3('The next quarter') + eqResultsBlock(c, p).replace(/^[\s\S]*?(<p style="margin-top:2mm">)/, '$1');
+  }
+  var gd = eqGuidance(c); if(gd) out += S3('Guidance given and delivered') + gd;
+  var er = arr(c.operating && c.operating.estimateRevisions);
+  if(er.length) out += S3('Estimate revisions') + tbl(['Estimate','Now','Earlier','As of','Source'], er.map(function(x){ return { cells:[e(S(x.item)), n(x.now,2), n(x.earlier,2), e(S(x.earlierAsOf)), e(S(x.source))] }; }), { num:[1,2] });
+  var hist = eqCallHistory(c); if(hist) out += S3('Rating and target history') + hist;
+  var fp = figPriceTarget(c); if(fp) out += S3('Price against our target') + fp;
+  var rc = eqRisksToCall(c); if(rc) out += S3('Risks to our call') + rc;
+  if(!out) out = S3('The quarter') + '<p class="mut">The research has no quarterly results yet. Bring the filed results with “Filed figures”, or update the research.</p>';
+  var built = blocksFromBody(out);
+  return packDoc(p, lang, { B: built.B, TITLES: built.TITLES, leadIn: leadIn, runHead: 'Result Note', docName: 'Result Note',
+    shellTitle: (S(c.name) || S(c.symbol)) + ' — Result Note', toc: false, noContents: true, seedPages: 4, maxPages: 4 });
+}
+
+/* One page: the call, the case in three lines, the key figures and the price. */
+function buildTearSheetDoc(p, lang){
+  lang = lang || 'en';
+  var c = eqCo(p, (p && p.companyIndex) || 0), call = c.call, out = '', no = 0;
+  function S3(t){ no += 1; return sec(no < 10 ? '0' + no : String(no), t); }
+  var th = arr(c.thesis).slice(0, 3);
+  var leadIn = '<div style="height:3mm"></div><div class="eyebrow en">Tear Sheet</div>'
+    + '<h1 class="en" style="margin-top:1.5mm;font-size:14.3pt">' + EN(e(S(c.name) || S(c.symbol))) + '</h1>'
+    + '<div class="mut" style="margin-top:1mm;font-size:7.9pt">' + e(S(c.symbol)) + (c.sector ? ' · ' + e(S(c.sector)) : '') + ' &nbsp;·&nbsp; ' + e(dmy(new Date().toISOString())) + '</div>'
+    + (call ? '<div class="vb" style="margin-top:3mm"><div class="h">The call</div><div class="c"><div class="v">' + e(S(call.rating)) + ' · target ₹' + n(call.target,2)
+      + ' · price ₹' + n(call.price,2) + ' · ' + (call.upsidePct >= 0 ? '+' : '') + n(call.upsidePct,1) + '%</div>'
+      + '<div class="lead" style="margin-top:2mm">Bear ₹' + n(call.bear,0) + ' · bull ₹' + n(call.bull,0) + '</div></div></div>' : '');
+  if(th.length) out += S3('The case in three lines') + eqList(th);
+  var ann = arr(c.financials && c.financials.annual).slice().sort(function(a, b){ return S(a.period) < S(b.period) ? -1 : 1; }).slice(-3);
+  if(ann.length) out += S3('Key figures') + tbl([e(moneyUnit(p) || '')].concat(ann.map(function(r){ return e(S(r.period)); })),
+    [['Revenue','revenue'],['EBITDA','ebitda'],['Net profit','netProfit'],['EPS, diluted (₹)','epsDiluted']].map(function(d){
+      return { cells:[d[0]].concat(ann.map(function(r){ return isNum_(r[d[1]]) ? n(r[d[1]],2) : '&mdash;'; })) }; }), { num:[1,2,3] });
+  var fp = figPriceTarget(c); if(fp) out += S3('Price against our target') + fp;
+  var cat = arr(c.catalysts).slice(0, 3);
+  if(cat.length) out += S3('Catalysts') + tbl(['Event','When'], cat.map(function(x){ return { cells:[e(S(x.event)), e(S(x.expectedWindow))] }; }));
+  var rk = arr(c.risks).slice(0, 3);
+  if(rk.length) out += S3('Main risks') + eqList(rk.map(function(r){ return S(r.risk); }));
+  var built = blocksFromBody(out);
+  return packDoc(p, lang, { B: built.B, TITLES: built.TITLES, leadIn: leadIn, runHead: 'Tear Sheet', docName: 'Tear Sheet',
+    shellTitle: (S(c.name) || S(c.symbol)) + ' — Tear Sheet', toc: false, noContents: true, seedPages: 2, maxPages: 2 });
+}
+
+function eqDisclosures(c, p){
+  var call = c.call, ph = c.priceHistory, fc = arr(c.filedCheck).slice(-1)[0];
+  var all = []; try{ all = (typeof window !== 'undefined' && typeof window.allCalls === 'function') ? arr(window.allCalls()) : []; }catch(e){}
+  var latest = {}; all.forEach(function(x){ latest[x.symbol] = x; });
+  var dist = { Buy:0, Hold:0, Reduce:0, Sell:0 }; Object.keys(latest).forEach(function(k){ if(dist[latest[k].rating] != null) dist[latest[k].rating]++; });
+  var tot = Object.keys(latest).length;
+  return tbl(['Item','Statement'], [
+    { cells:['Rating key', 'Buy: the target is more than 15% above the price. Hold: −5% to +15%. Reduce: −15% to −5%. Sell: more than 15% below. Ratings are by these bands only, on a twelve-month view.'] },
+    { cells:['Target', call ? 'The probability-weighted value of the bear, base and bull cases: ₹' + n(call.target,2) + ' against ₹' + n(call.price,2) + ' (' + e(S(call.researchedAt)) + ').' : 'No target: the research gave no price or no cases.'] },
+    { cells:['Rating distribution', tot > 1 ? 'Of the ' + tot + ' companies covered: Buy ' + dist.Buy + ', Hold ' + dist.Hold + ', Reduce ' + dist.Reduce + ', Sell ' + dist.Sell + '.'
+      : tot === 1 ? 'This is the only company covered so far.' : 'Not available outside the app.'] },
+    { cells:['Rating history', 'Every past rating and target for this company is in “Rating and target history”, where the application has recorded one.'] },
+    { cells:['Data', 'Figures are from the research tool’s reply' + (fc ? ', checked against the company’s filing (' + e(S(fc.source)) + ')' : ', not yet checked against a filing') + '; prices from ' + e(S(ph && ph.source) || 'the price feed') + (ph && ph.asOf ? ' to ' + e(S(ph.asOf)) : '') + '. Every figure is computed or re-derived by the application where it can be.'] },
+    { cells:['Use', 'Prepared with the Equity Analyst application for private research. It is not investment advice, not a recommendation and not an offer to buy or sell. Verify every figure against the annual report and exchange filings before acting.'] }
+  ]);
+}
+
 function buildCompany(p, lang){
   lang = lang || 'en';
   var rep = eqRep(p), run = rep.run || {};
@@ -2360,6 +2529,10 @@ function buildCompany(p, lang){
   /* Build 37: the summary a broker's report opens with. */
   var invS = eqInvestmentSummary(c, p);
   if(invS) out += S3('Investment summary') + invS;
+  /* Build 42. */
+  var fpt = figPriceTarget(c); if(fpt) out += S3('Price against our target') + fpt;
+  var chs = eqCallHistory(c); if(chs) out += S3('Rating and target history') + chs;
+  var rsb = eqResultsBlock(c, p); if(rsb) out += S3('Results: the latest quarter and the next') + rsb;
 
   if(arr(c.theses).length){
   var sv = (p.standalone ? eqStandaloneVerdict(c, lang) : '');
@@ -2531,6 +2704,20 @@ function buildCompany(p, lang){
 
   out += pillarHead('Pillar 4 — Valuation And Scenarios');
   out += eqNarrative(c, 'pillar', 4);
+  /* Build 41: a lender's value on its book, with its sensitivity. */
+  var jpb = c.model && c.model.justifiedPb;
+  if(jpb && jpb.available){
+    out += S3('Value on book: justified price to book')
+      + '<p>A bank is worth its book plus the value of earning more, or less, than its cost of equity on that book. '
+      + 'On ' + e(S(jpb.period)) + ' return on equity of ' + n(jpb.roePct,2) + '%, a cost of equity of ' + n(jpb.costOfEquityPct,1)
+      + '% and long-run growth of ' + n(jpb.growthPct,1) + '%, the justified multiple is <b>' + n(jpb.pb,2) + '× book</b>: ₹'
+      + n(jpb.value,2) + ' a share on book of ₹' + n(jpb.bookPerShare,2)
+      + (jpb.upsidePct != null ? ', ' + (jpb.upsidePct >= 0 ? '+' : '') + n(jpb.upsidePct,1) + '% from the price' : '') + '.</p>'
+      + tbl(['Return on equity'].concat(arr(jpb.gridCoe).map(function(k){ return 'Cost of equity ' + n(k,1) + '%'; })),
+          arr(jpb.grid).map(function(r){ return { cells:[n(r.roe,2) + '%'].concat(arr(r.values).map(function(v){ return v == null ? '&mdash;' : '₹' + n(v,2); })) }; }),
+          { num:[1,2,3] })
+      + '<div class="mut" style="margin-top:1.5mm">' + e(S(jpb.formula)) + '. ROE is the last year’s profit on average equity.</div>';
+  }
   out += S3('Valuation scenarios') + figFootball(c) + eqScenarios(c, lang);
   out += eqComment(c, 'valuation');
   /* How the discount rate was built, how the parts sum, and what the price
@@ -2664,6 +2851,11 @@ function buildCompany(p, lang){
             r.impactPct == null ? '<span class="mut">not quantified</span>' : eqSignedPct(r.impactPct)] };
         }), { num:[2,3] });
   }
+  var rtc = eqRisksToCall(c); if(rtc) out += S3('Risks to our call') + rtc;
+  var gdl = eqGuidance(c); if(gdl) out += S3('Guidance given and delivered') + gdl;
+  var crd = eqCredit(c); if(crd) out += S3('Credit ratings') + crd;
+  var owd = eqOwnDetail(c); if(owd) out += S3('Ownership in detail') + owd;
+  var esg2 = eqEsg(c); if(esg2) out += S3('ESG, from the BRSR') + esg2;
   out += eqNarrative(c, 'closing');
   if(arr(c.thesisBreakers).length) out += S3('Thesis breakers') + eqList(c.thesisBreakers);
   if(arr(c.upgradeTriggers).length) out += S3('What would make us more positive') + eqList(c.upgradeTriggers);
@@ -2694,6 +2886,9 @@ function buildCompany(p, lang){
       + '<div class="mut" style="margin-top:1.5mm">Confidence: ' + e(S(c.confidence && c.confidence.label))
       + '.</div>';
   }
+
+  /* Build 43: what a professional report states about itself. */
+  out += S3('Disclosures') + eqDisclosures(c, p);
 
   if(!c.eligibleForTop3 && arr(c.exclusionReasons).length){
     out += S3('Why this company is barred from the Top 3')
@@ -3558,6 +3753,11 @@ function figFootball(c){
     rows.push({ label:'Driver model, across the grid',
       low:(typeof lo==='number'?lo:mv.perShare*0.85),
       high:(typeof hi==='number'?hi:mv.perShare*1.15), mid:mv.perShare, color:K.palette.navy });
+  }
+  var jp=c.model&&c.model.justifiedPb;
+  if(jp&&jp.available){
+    var gv=[]; arr(jp.grid).forEach(function(r){ arr(r.values).forEach(function(x){ if(typeof x==='number') gv.push(x); }); });
+    rows.push({ label:'Justified price to book', low:Math.min.apply(null,gv.length?gv:[jp.value]), high:Math.max.apply(null,gv.length?gv:[jp.value]), mid:jp.value, color:K.palette.navy });
   }
   var tc=c.technicals;
   if(tc&&tc.parts&&tc.parts.range&&tc.parts.range.available){
@@ -9982,7 +10182,7 @@ function finderDeepBlock(x, dd, K){
   return out;
 }
 
-global.EQDocs = { buildCompany:buildCompany, buildExec:buildExec, buildUpdate:buildUpdate, buildFinder:buildFinder,
+global.EQDocs = { buildResultNote:buildResultNote, buildTearSheetDoc:buildTearSheetDoc, buildCompany:buildCompany, buildExec:buildExec, buildUpdate:buildUpdate, buildFinder:buildFinder,
                    buildCompanyExec:buildCompanyExec,
                    buildSector:buildSector,
                    charts:{ financials:chartFinancials, gauge:chartGauge,

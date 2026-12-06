@@ -557,6 +557,11 @@ body.previewing{overflow:hidden;}
 .fwrow input{width:64px !important;flex:0 0 64px;text-align:right;padding:6px 8px;}
 @media (max-width:520px){ .fwgrid{grid-template-columns:1fr;} }
 .fsteplist{margin:8px 0 6px;padding-left:20px;font-size:12.5px;}
+.covalerts{margin:6px 0 8px;padding-left:18px;font-size:12.5px;}
+.covalerts li{margin:0 0 4px;}
+.covalerts li.red b{color:var(--red,#d9534f);}
+.covalerts li.amber b{color:var(--gold,#F2B233);}
+.covtbl td,.covtbl th{font-size:12px;}
 /* Build 39: the Finder's status bar. */
 .fsteps > summary{list-style:none;cursor:pointer;display:block;padding:10px 12px;border-radius:12px;
   background:linear-gradient(135deg,rgba(46,124,246,.16),rgba(155,89,245,.12) 50%,rgba(242,178,51,.14));border:1px solid var(--line,#254060);}
@@ -637,7 +642,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="07-12-2026.40";</script>
+<script>window.APP_BUILD="07-12-2026.41";</script>
 </head>
 <body>
 
@@ -729,6 +734,9 @@ body.previewing{overflow:hidden;}
 
 <!-- ============ COMPANY ============ -->
 <section id="tab-company" class="hidden">
+
+  <!-- Build 42: the coverage at a glance — alerts, every company's call, and the score. -->
+  <div class="card runbox" id="coverageBox"></div>
 
   <div id="coBoxes"></div>
 
@@ -974,6 +982,17 @@ body.previewing{overflow:hidden;}
 
 <!-- ============ SETUP ============ -->
 <section id="tab-setup" class="hidden">
+  <!-- Build 43: the research lives in this browser only. A backup file is how
+       it survives a lost phone or moves to another device. -->
+  <div class="card" id="backupBox">
+    <h2>Back Up And Restore</h2>
+    <p class="hint">All research, the Sector Finder screens, your weights, review notes and the record of calls
+    live only in this browser. Back them up as one file; restore it here or on another device.</p>
+    <div class="grid2"><button class="btn sm pri" id="btnBackup" style="margin:0;">Back up everything</button>
+    <button class="btn sm" id="btnRestore" style="margin:0;">Restore from a file</button></div>
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    <div class="hint" id="backupMsg" style="margin-top:8px"></div>
+  </div>
   <div class="card">
     <h2>Company And ISIN Library</h2>
     <p class="hint">The price API is keyed by ISIN, not by ticker. This library is the app's own —
@@ -3373,6 +3392,8 @@ function docRows(kind, ready, label, hasPrev){
   ];
   /* Build 25: the previous version against this one, when there is one. */
   if(hasPrev) docs.push({ k:'update', n:'Update Comparison Summary' });
+  /* Build 42: the short documents between full reports. */
+  if(/^(co[123]|solo)$/.test(kind)){ docs.push({ k:'result', n:'Result Note' }); docs.push({ k:'tear', n:'Tear Sheet' }); }
   return '<div class="docrows">' + docs.map(function(d){
     var doc = kind + ':' + d.k;
     return '<div class="docrow' + (ready ? '' : ' off') + '">'
@@ -5582,7 +5603,45 @@ function runSlots(){
   return out;
 }
 
+/* ===== Build 42: the record of calls, alerts and the coverage table ===== */
+var CALLS = [];
+try{ CALLS = JSON.parse(get('eq.calls', '[]')) || []; }catch(e){ CALLS = []; }
+function syncCalls(){
+  if(!window.EQ || !EQ.calls) return CALLS;
+  var before = CALLS.length;
+  companyRecords().slice().sort(function(a, b){ return recAsOf(a) - recAsOf(b); }).forEach(function(r){
+    var c = recCo(r); if(!c) return;
+    var k = EQ.calls.callOf(c, { at: new Date(recAsOf(r) || r.ts || Date.now()), version: r.id });
+    CALLS = EQ.calls.recordCall(CALLS, k);
+  });
+  if(CALLS.length !== before) set('eq.calls', JSON.stringify(CALLS));
+  return CALLS;
+}
+window.allCalls = function(){ return CALLS.slice(); };
+window.callsFor = function(sym){ return window.EQ && EQ.calls ? EQ.calls.history(CALLS, sym) : []; };
+function coverageHtml(){
+  if(!window.EQ || !EQ.calls) return '';
+  syncCalls();
+  var cos = latestOnly(companyRecords()).map(recCo).filter(Boolean);
+  if(!cos.length) return '<h2><span>Coverage</span></h2><div class="note">Every company you research appears here with its rating, target and alerts.</div>';
+  var al = EQ.calls.alerts(cos, LIVE), cv = EQ.calls.coverage(cos, LIVE), tr = EQ.calls.trackRecord(CALLS, LIVE);
+  var pc = function(v){ return v == null ? '\u2014' : (v >= 0 ? '+' : '') + (Math.round(v * 10) / 10) + '%'; };
+  return '<h2><span>Coverage</span> <span class="tag' + (al.length ? '' : ' ok') + '">' + (al.length ? al.length + ' alert' + (al.length === 1 ? '' : 's') : 'no alerts') + '</span></h2>'
+    + (al.length ? '<ul class="covalerts">' + al.map(function(a){ return '<li class="' + a.level + '"><b>' + esc(a.name) + ':</b> ' + esc(a.what) + '</li>'; }).join('') + '</ul>' : '')
+    + '<details class="fdet covdet"' + (al.length ? '' : ' open') + '><summary>' + cv.length + ' compan' + (cv.length === 1 ? 'y' : 'ies') + ' · track record '
+      + (tr.calls ? tr.right + ' of ' + tr.calls + ' calls right (' + tr.hitRatePct + '%)' : 'starts once prices move') + '</summary>'
+    + '<div class="tblwrap"><table class="ftbl covtbl"><thead><tr><th>Company</th><th>Rating</th><th class="n">Target</th><th class="n">Price</th><th class="n">Upside</th><th>Results</th></tr></thead><tbody>'
+    + cv.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.rating) + (r.ratingNow && r.ratingNow !== r.rating ? ' <span class="sub2">now ' + esc(r.ratingNow) + '</span>' : '') + '</td>'
+      + '<td class="n">\u20b9' + r.target + '</td><td class="n">\u20b9' + r.price + (r.priceBasis === 'live' ? '' : ' <span class="sub2">at research</span>') + '</td>'
+      + '<td class="n">' + pc(r.upsidePct) + '</td><td>' + esc(r.nextResults || '\u2014') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+    + (tr.calls ? '<div class="hint" style="margin-top:6px;">A call is right when a Buy has risen, a Sell or Reduce has fallen, or a Hold is within 10%; judged on the latest price, or the price at the next call. Targets reached: ' + tr.reached + ' of ' + tr.calls
+      + (tr.avgBuyReturnPct != null ? '. Average return on Buy calls: ' + pc(tr.avgBuyReturnPct) : '') + '.</div>' : '')
+    + '</details>';
+}
+function renderCoverage(){ var b = $('#coverageBox'); if(b) b.innerHTML = coverageHtml(); }
+window.renderCoverage = renderCoverage;
 function renderCompanyPage(){
+  try{ renderCoverage(); }catch(e){}
   var solos = soloRecords(), soloCur = soloRecord();
   if(soloCur) SEL.solo = soloCur.id;
   fillPicker('#soloPick', latestOnly(solos), soloCur ? latestVersion(soloCur).id : null, '\u2014 none imported \u2014');
@@ -6511,13 +6570,74 @@ function checksBox(rec){
     + '<div class="dl">' + line + '</div>'
     + '<div class="grid2" style="margin-top:6px;"><button type="button" class="btn xs filed-btn" data-rec="' + esc(rec.id) + '" style="margin:0;">Filed figures</button>'
     + '<button type="button" class="btn xs second-btn" data-rec="' + esc(rec.id) + '" style="margin:0;">Second-source prompt</button></div>'
+    + '<button type="button" class="btn xs xlsx-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Model in Excel (.xlsx)</button>'
     + '<div class="hint" style="margin-top:4px;">Filed figures: the results XBRL (.xml) from NSE or BSE, or a CSV of the results. The filing wins over the research.</div></div>';
 }
+/* Build 41: the model leaves the app as a real workbook with live formulas. */
+function exportModel(id){
+  var r = recById(id), co = recCo(r); if(!co) return null;
+  var built; try{ built = EQ.buildReport(r.data); }catch(e){ alert('The report could not be built: ' + e.message); return null; }
+  var rc = (built.report.full || []).filter(function(x){ return String(x.symbol) === String(co.symbol); })[0] || (built.report.full || [])[0];
+  if(!rc){ alert('No company in this research to export.'); return null; }
+  var unit = EQ.report.reportingUnits(r.data).label;
+  var bytes = EQ.workbook.companyWorkbook(rc, { unit: unit });
+  var nm = 'equity-analyst-model-' + String(co.symbol || 'company').replace(/[^A-Za-z0-9]/g, '') + '-' + dmyTs(Date.now()).replace(/[^0-9-]/g, '').slice(0, 10) + '.xlsx';
+  var type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  var blob = new Blob([bytes], { type: type }), file = null;
+  try{ file = new File([blob], nm, { type: type }); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({ files: [file] })){ navigator.share({ files: [file], title: nm }).catch(function(){}); }
+  else { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+  return { name: nm, size: bytes.length };
+}
+window.exportModel = exportModel;
+/* Build 43: back up and restore. The library and the app's own settings
+   (keys starting "eq.") in one JSON file. Restore adds records it does not
+   have and keeps the ones it does; settings are taken from the file. */
+function backupObject(){
+  var keep = {};
+  try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^eq\./.test(k) && k !== 'eq.library') keep[k] = localStorage.getItem(k); } }catch(e){}
+  return { kind:'equity-analyst-backup', version: window.APP_BUILD || '', at: new Date().toISOString(), records: window.EQLib.all(), settings: keep };
+}
+function restoreObject(obj){
+  if(!obj || obj.kind !== 'equity-analyst-backup' || !Array.isArray(obj.records)) return { ok:false, why:'This is not an Equity Analyst backup file.' };
+  var lib = libRead(), have = {}; lib.forEach(function(r){ have[r.id] = true; });
+  var added = 0; obj.records.forEach(function(r){ if(r && r.id && !have[r.id]){ lib.push(r); added++; } });
+  if(!libWrite(lib)) return { ok:false, why:'The library could not be written.' };
+  var n = 0; Object.keys(obj.settings || {}).forEach(function(k){ if(/^eq\./.test(k)){ set(k, obj.settings[k]); n++; } });
+  try{ CALLS = JSON.parse(get('eq.calls', '[]')) || []; }catch(e){}
+  try{ LIVE = JSON.parse(get('eq.live', '{}')) || {}; }catch(e){}
+  return { ok:true, added: added, kept: obj.records.length - added, settings: n };
+}
+window.backupObject = backupObject; window.restoreObject = restoreObject;
+document.addEventListener('click', function(ev){
+  if(!ev.target.closest) return;
+  if(ev.target.closest('#btnBackup')){
+    var o = backupObject(), nm = 'equity-analyst-backup-' + dmyTs(Date.now()).replace(/[^0-9-]/g, '').slice(0, 10) + '.json';
+    var blob = new Blob([JSON.stringify(o)], { type:'application/json' }), file = null;
+    try{ file = new File([blob], nm, { type:'application/json' }); }catch(e){}
+    if(file && navigator.canShare && navigator.canShare({ files:[file] })) navigator.share({ files:[file], title:nm }).catch(function(){});
+    else { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+    if($('#backupMsg')) $('#backupMsg').textContent = o.records.length + ' records and ' + Object.keys(o.settings).length + ' settings saved to ' + nm + '.';
+  }
+  if(ev.target.closest('#btnRestore')){ var f = $('#restoreFile'); if(f){ f.value = ''; f.click(); } }
+});
+if($('#restoreFile')) $('#restoreFile').addEventListener('change', function(){
+  var f = this.files && this.files[0]; if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var r; try{ r = restoreObject(JSON.parse(String(rd.result || ''))); }catch(e){ r = { ok:false, why:'The file could not be read as JSON.' }; }
+    if($('#backupMsg')) $('#backupMsg').textContent = r.ok ? 'Restored: ' + r.added + ' records added, ' + r.kept + ' already here, ' + r.settings + ' settings.' : r.why;
+    if(r.ok) renderReportPage();
+  };
+  rd.readAsText(f);
+});
 var FILED_TARGET = null;
 document.addEventListener('click', function(ev){
   if(!ev.target.closest) return;
   var fb = ev.target.closest('.filed-btn');
   if(fb){ FILED_TARGET = fb.getAttribute('data-rec'); var fi = $('#filedFile'); if(fi){ fi.value = ''; fi.click(); } return; }
+  var xb = ev.target.closest('.xlsx-btn');
+  if(xb){ exportModel(xb.getAttribute('data-rec')); return; }
   var sb = ev.target.closest('.second-btn');
   if(sb){
     var r = recById(sb.getAttribute('data-rec')), co = recCo(r); if(!co) return;

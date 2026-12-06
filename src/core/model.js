@@ -63,6 +63,32 @@ function check(name, expected, actual, detail) {
  * financing         { openingDebt, repaymentSchedule[], drawdownSchedule[], interestRate, taxRate, openingCash, cashYield }
  * shares            { basic, esop, warrants, convertibles }
  */
+/* Build 41. Every real reply so far (BEL, PNB) sent the model's rates as
+   percentages (taxRate 25.17, volumeCagr 13) where the schema shows
+   fractions, and buildModel refused them — so the driver model, its
+   valuation and its sensitivities never ran on a real company. The rates are
+   read the way they were sent: if any rate in the block is above 1.5, every
+   rate in it is a percentage. Returned with a note of what was done. */
+const RATE_PATHS = [
+  ['opex', 'fixedGrowth'], ['opex', 'variablePctOfRevenue'], ['depreciation', 'rate'], ['capex', 'maintenancePctOfRevenue'],
+  ['financing', 'interestRate'], ['financing', 'taxRate'], ['financing', 'cashYield'],
+];
+const SECTOR_RATES = ['volumeCagr', 'realisationCagr', 'grossMargin'];
+export function normaliseModelRates(m) {
+  if (!m || typeof m !== 'object') return { model: m, scaled: false };
+  const out = JSON.parse(JSON.stringify(m));
+  const vals = [];
+  const take = (v) => { if (Array.isArray(v)) v.forEach(take); else if (isNum(v)) vals.push(Math.abs(v)); };
+  RATE_PATHS.forEach(([a, b]) => take(out[a] && out[a][b]));
+  (Array.isArray(out.sectors) ? out.sectors : []).forEach((s) => SECTOR_RATES.forEach((k) => take(s && s[k])));
+  const scaled = vals.some((v) => v > 1.5);
+  if (!scaled) return { model: out, scaled: false };
+  const div = (v) => (Array.isArray(v) ? v.map(div) : isNum(v) ? v / 100 : v);
+  RATE_PATHS.forEach(([a, b]) => { if (out[a] && out[a][b] != null) out[a][b] = div(out[a][b]); });
+  (Array.isArray(out.sectors) ? out.sectors : []).forEach((s) => SECTOR_RATES.forEach((k) => { if (s && s[k] != null) s[k] = div(s[k]); }));
+  return { model: out, scaled: true };
+}
+
 export function buildModel({
   years, sectors, opex, depreciation, capex, workingCapital, financing, shares,
   reported = null,

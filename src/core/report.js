@@ -14,9 +14,10 @@ import { entryContext } from './technicals.js';
 import { panel as technicalPanel } from './indicators.js';
 import { multibaggerModel, orderedAnnual } from './models.js';
 import { dimensionBases } from './dimensions.js';
-import { dcf, sensitivityGrid, impliedGrowth, multipleBands, checkWaccBuildup } from './valuation.js';
-import { buildModel, driverSensitivity, STANDARD_FLEXES } from './model.js';
+import { dcf, sensitivityGrid, impliedGrowth, multipleBands, checkWaccBuildup, justifiedPb } from './valuation.js';
+import { buildModel, driverSensitivity, STANDARD_FLEXES, normaliseModelRates } from './model.js';
 import { senseChecks } from './filings.js';
+import { callOf, resultNote } from './calls.js';
 import { assessLitigation } from './litigation.js';
 import * as forensic from './forensic.js';
 import * as metrics from './metrics.js';
@@ -339,7 +340,8 @@ function runModel(c) {
      re-run the model — the scenario page exists to move a driver and see the
      valuation move, and it was being handed the computed output with the
      inputs stripped out. */
-  const drivers = { ...c.model, reported };
+  const norm = normaliseModelRates(c.model);
+  const drivers = { ...norm.model, reported, ratesAsPercent: norm.scaled || undefined };
   const built = buildModel(drivers);
   if (!built.available) return { drivers, model: built, valuation: null, sensitivity: null };
 
@@ -396,22 +398,31 @@ function runModel(c) {
           + 'research\'s own book-value method, carry the valuation.' },
       rateGrid: null, impliedGrowth: null, sensitivity: null, terminalNetDebt: null,
       lender: true,
+      justifiedPb: lenderBook(c),
     };
   }
 
   const v = c.valuation || {};
-  const rate = v.discountRate;
-  const g = v.terminalGrowth;
+  /* Build 41: a rate sent as a percentage (11.5) is read as one, like the
+     model's own rates above. */
+  const frac = (x) => (isNum(x) && Math.abs(x) > 1 ? x / 100 : x);
+  const rate = frac(v.discountRate);
+  const g = frac(v.terminalGrowth);
+  const M = drivers;
+  /* Net debt is debt less cash. It used to be the opening debt alone, which
+     for a cash-rich company (BEL: no debt, ₹8,572 Crs of cash) left the cash
+     out of the equity value. */
+  const openNetDebt = (M.financing?.openingDebt ?? 0) - (M.financing?.openingCash ?? 0);
   const netDebt = built.years[built.years.length - 1].debt - built.years[built.years.length - 1].closingCash;
 
   const value = (isNum(rate) && isNum(g))
     ? dcf({ explicitFcff: built.fcff, discountRate: rate, terminalGrowth: g,
-        netDebt: c.model.financing?.openingDebt ?? 0, sharesOutstanding: built.dilutedShares, midYear: true })
+        netDebt: openNetDebt, sharesOutstanding: built.dilutedShares, midYear: true })
     : { available: false, reason: 'No discount rate or terminal growth supplied, so the forecast was not valued.' };
 
   const grid = (isNum(rate) && isNum(g))
     ? sensitivityGrid({
-        base: { explicitFcff: built.fcff, netDebt: c.model.financing?.openingDebt ?? 0, sharesOutstanding: built.dilutedShares },
+        base: { explicitFcff: built.fcff, netDebt: openNetDebt, sharesOutstanding: built.dilutedShares },
         discountRates: [rate - 0.02, rate, rate + 0.02].filter((x) => x > 0 && x < 1),
         terminalGrowths: [g - 0.01, g, g + 0.01],
       })
@@ -420,16 +431,43 @@ function runModel(c) {
   const implied = (isNum(rate) && isNum(g) && isNum(v.currentPrice) && built.fcff[0] > 0)
     ? impliedGrowth({
         currentEquityValue: v.currentPrice * built.dilutedShares,
-        baseFcff: built.fcff[0] / (1 + (c.model.sectors?.[0]?.volumeCagr ?? 0)),
-        years: c.model.years, discountRate: rate, terminalGrowth: g,
-        netDebt: c.model.financing?.openingDebt ?? 0,
+        baseFcff: built.fcff[0] / (1 + (M.sectors?.[0]?.volumeCagr ?? 0)),
+        years: M.years, discountRate: rate, terminalGrowth: g,
+        netDebt: openNetDebt,
       })
     : null;
 
   let sensitivity = null;
-  try { sensitivity = driverSensitivity(c.model, STANDARD_FLEXES); } catch { sensitivity = null; }
+  try { sensitivity = driverSensitivity(M, STANDARD_FLEXES); } catch { sensitivity = null; }
 
   return { drivers, model: built, valuation: value, rateGrid: grid, impliedGrowth: implied, sensitivity, terminalNetDebt: r2(netDebt) };
+}
+
+/* Build 41: the lender's value on its book — ROE over the last two reported
+   years on average equity, the research's discount rate as the cost of
+   equity, its terminal growth as long-run growth. */
+function lenderBook(c) {
+  const rows = orderedAnnual(c.financials).filter((r) => r && isNum(r.netProfit) && isNum(r.shareholdersEquity));
+  if (!rows.length) return { available: false, reason: 'No reported profit and equity to work from.' };
+  const last = rows[rows.length - 1], prev = rows[rows.length - 2];
+  const avgEq = prev ? (last.shareholdersEquity + prev.shareholdersEquity) / 2 : last.shareholdersEquity;
+  const roe = avgEq > 0 ? last.netProfit / avgEq : null;
+  const sh = isNum(last.sharesOutstanding) && last.sharesOutstanding > 0 ? last.sharesOutstanding : c.model?.shares?.basic;
+  const v = c.valuation || {};
+  const out = justifiedPb({ roe, costOfEquity: v.discountRate, growth: v.terminalGrowth,
+    bookPerShare: isNum(sh) && sh > 0 ? last.shareholdersEquity / sh : null, price: v.currentPrice });
+  return Object.assign(out, { period: last.period ?? null });
+}
+
+/* Build 42: the driver model's years named for the financial year each is. */
+function forecastYears(c, modelled) {
+  const ys = modelled?.model?.available && modelled.model.projectionsUsable !== false ? modelled.model.years : null;
+  if (!Array.isArray(ys)) return [];
+  const rows = orderedAnnual(c.financials);
+  const m = /FY(\d{2,4})/.exec(String(rows.length ? rows[rows.length - 1].period : ''));
+  if (!m) return [];
+  const last = Number(m[1].slice(-2));
+  return ys.map((y, i) => ({ fy: 'FY' + String(last + i + 1).padStart(2, '0'), revenue: y.revenue, ebitda: y.ebitda, netProfit: y.pat, epsDiluted: y.epsDiluted }));
 }
 
 /** Our numbers against consensus, where consensus exists. */
@@ -717,6 +755,17 @@ function scoreCompany(c, horizonKey, run) {
     timeline: c.timeline ?? null,
     /* Build 40: how the figures were checked — against the filing the
        person brought, against a second research tool, and for sense. */
+    /* Build 42: the call (rating, target), the latest quarter against our
+       estimate, and what the research says of guidance, results, credit,
+       ownership, ESG and the risks to the call. */
+    call: callOf(c),
+    resultNote: (() => { try { return resultNote(c, { forecast: forecastYears(c, modelled) }); } catch { return null; } })(),
+    guidance: Array.isArray(c.guidance) ? c.guidance : null,
+    nextResults: c.nextResults ?? null,
+    creditRating: Array.isArray(c.creditRating) ? c.creditRating : null,
+    ownershipDetail: c.ownershipDetail ?? null,
+    esgBrsr: c.esgBrsr ?? null,
+    risksToCall: c.risksToCall ?? null,
     filedCheck: Array.isArray(c.filedCheck) ? c.filedCheck : null,
     secondSource: c.secondSource ?? null,
     senseChecks: (() => { try { return senseChecks(c, { lender: isLender(c) }); } catch { return []; } })(),

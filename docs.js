@@ -127,7 +127,8 @@ function fileBase(p, kind, lang){
      the sector run; the sector's own summary keeps the sector name. */
   var perCompany = kind === 'solo' || /^co[123]$/.test(kind) || kind === 'score'
     || kind === 'scorepng' || (kind === 'exec' && DOC_SUBJECT && DOC_SUBJECT !== 'sector')
-    || (kind === 'update' && DOC_SUBJECT && DOC_SUBJECT !== 'sector');
+    || (kind === 'update' && DOC_SUBJECT && DOC_SUBJECT !== 'sector')
+    || kind === 'result' || kind === 'tear';
   var co = null;
   if(perCompany && p.report && p.report.full){
     co = p.report.full[companyIndexFor(p, kind)];
@@ -160,6 +161,8 @@ function fileBase(p, kind, lang){
         : (kind==='solo' || /^co[123]$/.test(kind)) ? 'Company_Research'
         : kind==='exec' ? 'Executive_Summary'
         : kind==='update' ? 'Update_Comparison_Summary'
+        : kind==='result' ? 'Result_Note'
+        : kind==='tear' ? 'Tear_Sheet'
         : 'Scorecard';
   return nm + '_' + k;
 }
@@ -191,7 +194,9 @@ function splitKind(kind){
     kind: bits[1] === 'report' ? bits[0]
         : bits[1] === 'exec' ? 'exec'
         : bits[1] === 'score' ? 'score'
-        : bits[1] === 'update' ? 'update' : bits[0] };
+        : bits[1] === 'update' ? 'update'
+        : bits[1] === 'result' ? 'result'
+        : bits[1] === 'tear' ? 'tear' : bits[0] };
 }
 function buildHTML(p, kind, lang){
   p = withLocalGmp(p);
@@ -205,6 +210,9 @@ function buildHTML(p, kind, lang){
   if(kind === 'sector') return EQDocs.buildSector(p, lang);
   if(kind === 'update') return EQDocs.buildUpdate(p, lang);
   if(kind === 'finder') return EQDocs.buildFinder(p, lang);
+  /* Build 42: a company's result note and one-page tear sheet. */
+  if(kind === 'result') return EQDocs.buildResultNote(p, lang);
+  if(kind === 'tear') return EQDocs.buildTearSheetDoc(p, lang);
   if(kind === 'exec'){
     /* A company's executive summary is a summary of that company, not of the
        sector. The sector summary is still what the Sector page produces. */

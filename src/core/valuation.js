@@ -424,3 +424,27 @@ export function checkWaccBuildup(buildup, discountRateUsed, { lender = false } =
     evidence: 'CALCULATION',
   });
 }
+
+/* Build 41. A lender is valued on its book, not on free cash flow: the
+   justified price-to-book is (ROE - g) / (cost of equity - g), the
+   steady-state form of the residual-income model — a bank earning more than
+   its cost of equity on its book is worth more than its book, by exactly
+   that spread capitalised. Inputs are fractions; percentages are read as
+   such. */
+export function justifiedPb({ roe, costOfEquity, growth, bookPerShare, price = null }) {
+  const f = (x) => (isNum(x) && Math.abs(x) > 1 ? x / 100 : x);
+  const R = f(roe), K = f(costOfEquity), G = f(growth);
+  if (![R, K, G, bookPerShare].every(isNum)) return { available: false, reason: 'ROE, cost of equity, growth and book value per share are all needed.' };
+  if (K <= G) return { available: false, reason: 'The cost of equity must exceed long-run growth.' };
+  if (bookPerShare <= 0) return { available: false, reason: 'Book value per share is not positive.' };
+  const pb = (R - G) / (K - G);
+  const value = pb * bookPerShare;
+  const grid = [-0.02, -0.01, 0, 0.01, 0.02].map((dr) => ({ roe: Math.round((R + dr) * 10000) / 100,
+    values: [-0.01, 0, 0.01].map((dk) => { const k = K + dk; return k > G ? Math.round(((R + dr - G) / (k - G)) * bookPerShare * 100) / 100 : null; }) }));
+  return { available: true, pb: Math.round(pb * 100) / 100, value: Math.round(value * 100) / 100,
+    roePct: Math.round(R * 10000) / 100, costOfEquityPct: Math.round(K * 10000) / 100, growthPct: Math.round(G * 10000) / 100,
+    bookPerShare: Math.round(bookPerShare * 100) / 100,
+    upsidePct: isNum(price) && price > 0 ? Math.round((value / price - 1) * 1000) / 10 : null,
+    grid, gridCoe: [-0.01, 0, 0.01].map((dk) => Math.round((K + dk) * 10000) / 100),
+    formula: 'P/B = (ROE - g) / (cost of equity - g); value = P/B x book per share', evidence: 'CALCULATION' };
+}

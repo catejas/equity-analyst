@@ -343,6 +343,24 @@ function companyChecks(c, run, now) {
   check(out, G, 'Policy that touches this company', Math.min(rows(c.policyLinks).filter((x) => S(x.item)).length, 2), 2,
     `${at}.policyLinks — the schemes, duties, regulations or agency roles that touch THIS company (safeguard duty, CBAM, PLI, a nodal-agency role), each with "effect" (helps or hurts) and the amount where it is stated.`);
 
+  /* Build 42: what keeps coverage running between reports. */
+  check(out, G, 'Guidance given and delivered', Math.min(rows(c.guidance).filter((x) => S(x.item) && S(x.status)).length, 3), 3,
+    `${at}.guidance — what management promised over the last two years (growth, margin, order inflow, capex) and what was delivered: [{ "said", "item", "target", "outcome", "status" (met, missed or pending), "source" }], from earnings calls and investor presentations.`);
+  const nr = c.nextResults || {};
+  check(out, G, 'Next results: date and consensus', (S(nr.date) ? 1 : 0) + (nr.consensus && (real(nr.consensus.netProfit) || real(nr.consensus.eps)) ? 1 : 0), 2,
+    `${at}.nextResults — the next quarter ("quarter"), its board-meeting date ("date", DD-MM-YYYY) from the exchange filing or the usual date, and consensus for it ("consensus": revenue, ebitda, netProfit, eps), with "source".`);
+  check(out, G, 'Credit rating', Array.isArray(c.creditRating) ? 1 : 0, 1,
+    `${at}.creditRating — the latest rating action by each agency (CRISIL, ICRA, CARE, India Ratings) on its debt: agency, instrument, rating, outlook, action, date, one-line rationale. Send [] if it has no rated debt.`);
+  const od = c.ownershipDetail || {};
+  check(out, G, 'Ownership in detail', (rows(od.mfSchemes).length ? 1 : 0) + (od.pledgePct != null ? 1 : 0), 2,
+    `${at}.ownershipDetail — the largest mutual-fund schemes holding it with their % and change over the quarter, promoter pledge %, bulk and block deals and insider trades of the last six months.`);
+  const eg = c.esgBrsr || {};
+  check(out, G, 'ESG from the BRSR', (S(eg.reportYear) && (real(eg.scope1) || real(eg.womenOnBoardPct)) ? 1 : 0), 1,
+    `${at}.esgBrsr — from the Business Responsibility and Sustainability Report in the annual report: scope 1 and 2 emissions, renewable energy %, water use, women on the board %, LTIFR, and any controversies.`);
+  const rc = c.risksToCall || {};
+  check(out, G, 'Risks to our call, each way', (rows(rc.upside).length ? 1 : 0) + (rows(rc.downside).length ? 1 : 0), 2,
+    `${at}.risksToCall — what would make the target too low ("upside") and too high ("downside"), each with the value per share it implies.`);
+
   return { who, symbol: sym, lender, family: panel.label, checks: out };
 }
 

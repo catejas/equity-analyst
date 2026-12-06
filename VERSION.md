@@ -26,7 +26,28 @@ behave and it is not a fault.
 
 ## Current build
 
-`07-12-2026.40` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`07-12-2026.41` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 41: **the model, the valuation and coverage between reports.** The rest
+of the gap-analysis plan (project doc 52, builds 41–48 there, in one build).
+- **The driver model runs on real replies.** BEL's and PNB's replies sent the
+  model's rates as percentages and the model refused them, so it never ran on
+  a real company; rates are now read as sent. The DCF counts cash in net debt.
+- **Lenders** are valued on book: justified P/B = (ROE − g) / (COE − g), with
+  a sensitivity grid, in the report and the football field.
+- **Model in Excel:** each company box exports an .xlsx with history, the
+  forecast, a live DCF (change WACC or growth in the sheet), the
+  probability-weighted target and rating as formulas, sensitivities and checks.
+- **Coverage:** every call (rating, target, price) is recorded on the device;
+  the Companies page opens on a coverage card with alerts (past the target,
+  below the bear case, results due), each company's call and the track record.
+- **Reports:** price against our target, rating and target history, the latest
+  quarter and the next, risks to our call, guidance given and delivered,
+  credit ratings, ownership in detail, ESG from the BRSR, and a disclosures
+  appendix. The prompt and the depth check ask for the new data.
+- **New documents:** Result Note and Tear Sheet for every company.
+- **Back up and restore** on the Setup page: the whole library and settings in
+  one file.
 
 Build 40: **the figures are checked against the company's own filing.**
 First build of the gap-analysis plan (project doc 52).
