@@ -2247,6 +2247,44 @@ function pillarHead(title){
        + e(String(title).toUpperCase()) + '</div></div>';
 }
 
+/* Build 40: how the figures were checked. Against the company's filing, where
+   the person brought one (the filing wins and the research's figure is shown
+   beside it); against a second research tool; and for sense. */
+function eqChecks(c, p){
+  var out = '', unit = moneyUnit(p) || '';
+  var fcs = arr(c.filedCheck), last = fcs[fcs.length - 1];
+  var fmt = function(field, v){ return v == null ? '&mdash;' : (/^eps/.test(field) ? '₹' + n(v, 2) : n(v, 2)); };
+  if(last){
+    out += '<p>Set against the company’s own filing (' + e(S(last.source)) + ', read ' + e(dmy(last.at)) + '): '
+      + last.agree + ' of ' + last.compared + ' figures agree within 1%'
+      + (last.differ ? ', <b>' + last.differ + (last.differ === 1 ? ' differs' : ' differ') + '</b> and the filed figure is used' : '')
+      + (last.added ? ', and ' + last.added + ' were added from the filing' : '') + '.</p>';
+    var rows = arr(last.rows).filter(function(r){ return r.status !== 'agrees'; }).slice(0, 24);
+    if(rows.length) out += tbl(['Period','Figure (' + unit + ')','Research','Filed','Difference'], rows.map(function(r){
+      return { cells:[e(S(r.period)), e(S(r.name)), fmt(r.field, r.ai), '<b>' + fmt(r.field, r.filed) + '</b>',
+        r.diffPct == null ? '<span class="mut">added</span>' : '<span class="' + (Math.abs(r.diffPct) > 1 ? 'neg' : '') + '">' + n(r.diffPct, 1) + '%</span>'] };
+    }), { num:[2,3,4] });
+  } else {
+    out += '<p class="mut">No filing was brought to check these figures against. They are the research tool’s, checked only for arithmetic and sense.</p>';
+  }
+  var ss = c.secondSource;
+  if(ss && arr(ss.rows).length){
+    out += '<p style="margin-top:2mm">A second research tool' + (S(ss.tool) ? ' (' + e(S(ss.tool)) + ')' : '') + ' looked up the figures that drive the target on its own: '
+      + ss.agree + ' agree within 2%' + (ss.differ ? ', <b>' + ss.differ + (ss.differ === 1 ? ' differs' : ' differ') + '</b>' : '') + '.</p>'
+      + tbl(['Figure','Period','Research','Second source','Difference','Source'], arr(ss.rows).map(function(r){
+          return { cells:[e(S(r.name)), e(S(r.period)), fmt(r.field, r.ai), fmt(r.field, r.second),
+            r.diffPct == null ? '<span class="mut">' + e(S(r.status)) + '</span>' : '<span class="' + (r.status === 'differs' ? 'neg' : '') + '">' + n(r.diffPct, 1) + '%</span>',
+            e(S(r.source)) + (S(r.date) ? ', ' + e(S(r.date)) : '')] };
+        }), { num:[2,3,4] });
+  }
+  var sc = arr(c.senseChecks);
+  out += sc.length
+    ? '<p style="margin-top:2mm"><b>' + sc.length + ' figure' + (sc.length === 1 ? '' : 's') + ' failed a sense check:</b></p>'
+      + tbl(['Period','Finding','Why'], sc.slice(0, 15).map(function(x){ return { cells:[e(S(x.period)), e(S(x.what)), e(S(x.why))] }; }))
+    : '<p style="margin-top:2mm">Every reported figure passed the sense checks: profit ties to tax, EPS to shares, assets to equity and liabilities, margins and tax rates in range.</p>';
+  return out;
+}
+
 function buildCompany(p, lang){
   lang = lang || 'en';
   var rep = eqRep(p), run = rep.run || {};
@@ -2644,6 +2682,9 @@ function buildCompany(p, lang){
       + tbl(['Figure','Sources','Preferred','Why'], arr(c.conflicts).map(function(x){
           return { cells:[e(S(x.figure)), e(S(x.sources)), e(S(x.preferred)), e(S(x.why))] }; }));
   }
+
+  var chk = eqChecks(c, p);
+  if(chk) out += S3('How the figures were checked') + chk;
 
   if(arr(c.sources).length){
     out += S3('Sources')

@@ -763,8 +763,13 @@ export function topUpPrompt(payload, { now = new Date() } = {}) {
   const subject = comp.kind === 'finder' ? 'the Sector Finder screen' : comp.kind === 'sector'
     ? `the ${S(d.run && d.run.sector) || 'sector'}${S(d.run && d.run.subSector) ? ' — ' + S(d.run.subSector) : ''} sector study`
     : arr(d.companies).map((c) => `${S(c.name)} (${S(c.symbol)})`).join(', ');
+  /* Build 40 (Tejas's open decision, recommended option taken 07-12-2026):
+     an item searched for twice or more without success is still asked for,
+     but at the end, briefly, so it no longer crowds out what can be found. */
+  const repeated = (c) => c.state === 'searched' && (c.tries || 0) >= 2;
+  const late = comp.missing.filter(repeated);
   const body = comp.sections.map((s) => {
-    const miss = s.checks.filter((c) => !c.ok);
+    const miss = s.checks.filter((c) => !c.ok && !repeated(c));
     if (!miss.length) return '';
     return `── ${s.title} ──\n` + miss.map((c, i) =>
       `${i + 1}. ${c.label} — ${c.have} of ${c.want}.\n   ${c.ask}` + (c.state === 'searched'
@@ -774,7 +779,16 @@ export function topUpPrompt(payload, { now = new Date() } = {}) {
           + `\n   SEARCH AGAIN.` + (c.tryNext.length ? ` Sources not yet tried: ${c.tryNext.join('; ')}.` : ' Try sources other than those above.')
           + ' Or derive it from a published series and say how in "source".'
         : '')).join('\n\n');
-  }).filter(Boolean).join('\n\n');
+  }).filter(Boolean).join('\n\n')
+    + (late.length ? (comp.sections.some((s) => s.checks.some((c) => !c.ok && !repeated(c))) ? '\n\n' : '')
+      + `── Asked before and not found two or more times — LAST, briefly ──\n`
+      + `Spend little time on these. Try once more ONLY in a source not tried before; if it is still not there, add a searchLog entry and move on.\n\n`
+      + late.map((c, i) => `${i + 1}. ${c.label} — ${c.have} of ${c.want}.\n   ${c.ask}`
+        + `\n   SEARCHED BEFORE, NOT FOUND (${c.tries} time${c.tries === 1 ? '' : 's'}${c.lastTried ? ', last ' + dmy(c.lastTried) : ''})`
+        + (c.sources.length ? `: ${c.sources.join('; ')}.` : '.')
+        + (c.reasons.length ? `\n   Reason given: ${c.reasons[c.reasons.length - 1]}` : '')
+        + `\n   SEARCH AGAIN.` + (c.tryNext.length ? ` Sources not yet tried: ${c.tryNext.join('; ')}.` : ' Try sources other than those above.')
+        + ' If still not found, log it in searchLog and move on.').join('\n\n') : '');
   const again = comp.missing.filter((c) => c.state === 'searched').length;
   const unit = d.run && d.run.reporting && S(d.run.reporting.unit)
     ? `${S(d.run.reporting.currency) || 'INR'} ${S(d.run.reporting.unit)}` : 'the unit the earlier payload used';

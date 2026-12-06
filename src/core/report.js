@@ -16,6 +16,7 @@ import { multibaggerModel, orderedAnnual } from './models.js';
 import { dimensionBases } from './dimensions.js';
 import { dcf, sensitivityGrid, impliedGrowth, multipleBands, checkWaccBuildup } from './valuation.js';
 import { buildModel, driverSensitivity, STANDARD_FLEXES } from './model.js';
+import { senseChecks } from './filings.js';
 import { assessLitigation } from './litigation.js';
 import * as forensic from './forensic.js';
 import * as metrics from './metrics.js';
@@ -714,6 +715,11 @@ function scoreCompany(c, horizonKey, run) {
     historicalSectors: c.historicalSectors ?? null,
     compensation: c.compensation ?? null,
     timeline: c.timeline ?? null,
+    /* Build 40: how the figures were checked — against the filing the
+       person brought, against a second research tool, and for sense. */
+    filedCheck: Array.isArray(c.filedCheck) ? c.filedCheck : null,
+    secondSource: c.secondSource ?? null,
+    senseChecks: (() => { try { return senseChecks(c, { lender: isLender(c) }); } catch { return []; } })(),
     /* Build 37: the operating picture a broker's report opens with — from
        the ICICI Securities reports Tejas set as the standard on 26-11-2026
        (PFC, Tata Steel, Vedanta Aluminium). */

@@ -26,7 +26,24 @@ behave and it is not a fault.
 
 ## Current build
 
-`02-12-2026.39` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`07-12-2026.40` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 40: **the figures are checked against the company's own filing.**
+First build of the gap-analysis plan (project doc 52).
+- **Filed figures:** every company box has a "Figures checked" panel. Bring
+  the results XBRL (.xml) from NSE or BSE, or a CSV of the results (periods
+  down or across, in crore or lakh); the app reads it, sets each filed figure
+  against the research for the same period, and the filing wins. The company
+  report gains "How the figures were checked", listing every difference.
+- **Second source:** a prompt asks a different research tool to look up the
+  figures that drive the target on its own; its reply, brought back with
+  Import, is set beside the research.
+- **Sense checks:** profit must tie to tax, EPS to shares, assets to equity
+  and liabilities; margins, tax rates and share counts in range.
+- **Follow-ups (the open decision, recommended answer taken):** an item not
+  found two or more times is asked last, briefly, with its search record;
+  Budget, schemes and global share are not asked of sectors they do not
+  apply to.
 
 Build 39: **prices are checked by themselves, and every prompt leads to the
 gold tool box.**

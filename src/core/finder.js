@@ -821,9 +821,17 @@ export function finderChecks(d0) {
       'run the deep dive', short.map((r) => S(r.name)).join(', '), 'deep');
   } else {
     const needS = (label, path, gaps, what) => {
-      const miss = short.map((r) => ({ name: S(r.name), g: gaps(r, r.deepDive || {}) })).filter((x) => x.g.length);
+      /* Build 40: a sector the item does not apply to is neither asked nor
+         counted (Budget and schemes for a lender, global share for a
+         domestic service sector). */
+      const key = path.split('.').pop();
+      const pool = short.filter((r) => !notApplicable(r.name, key));
+      if (!pool.length) return;
+      const miss = pool.map((r) => ({ name: S(r.name), g: gaps(r, r.deepDive || {}) })).filter((x) => x.g.length);
       const list = miss.map((x) => `${x.name} (${x.g.join(', ')})`).join('; ');
-      add('Deep dive on the shortlist', label, short.length - miss.length, short.length, `${path} — ${what} Missing: ${list}.`, list);
+      const na = short.filter((r) => notApplicable(r.name, key)).map((r) => S(r.name));
+      add('Deep dive on the shortlist', label, pool.length - miss.length, pool.length, `${path} — ${what} Missing: ${list}.`
+        + (na.length ? ` Not asked for ${na.join(', ')}: it does not apply to them.` : ''), list);
     };
     needS('Foreign portfolio flows', 'sectors.deepDive.flows', (r, dd) => (dd.flows && isNum(dd.flows.fpiNet12mCr) && dd.flows.fpiAucCr > 0 ? [] : ['fpiNet12mCr, fpiAucCr']),
       'from NSDL\'s fortnightly sector-wise FPI data (fpi.nsdl.co.in): "fpiNet12mCr", "fpiNet3mCr", "fpiAucCr", "asOf", "source".');
@@ -851,6 +859,24 @@ export function finderChecks(d0) {
       `macro — the market-wide readings: ${mk.join(', ')}, with their year-ago values where asked, "asOf" and "source" (RBI, MoSPI, NSDL, MSCI factsheets).`, mk.join(', '));
   }
   return out;
+}
+
+/* Build 40. Deep-dive items that do not apply to a sector, by its nature:
+   no Union Budget head or scheme money flows to it, or it has no world
+   market India takes a share of. Tejas's research tool reported these as
+   "not found" many times; the recommended option (b) of 02-12-2026 is taken.
+   Scored as average, never as a gap, and said so in the report. */
+export const NOT_APPLICABLE = Object.freeze({
+  budget: ['Banking', 'Non-banking finance', 'Insurance', 'Capital markets', 'Fintech and payments', 'Information technology',
+    'Fast moving consumer goods', 'Consumer durables', 'Retail', 'Media and entertainment', 'Trading and distribution', 'Diversified holdings', 'Hospitality and tourism'],
+  schemes: ['Banking', 'Non-banking finance', 'Insurance', 'Capital markets', 'Information technology', 'Retail',
+    'Media and entertainment', 'Trading and distribution', 'Diversified holdings', 'Hospitality and tourism'],
+  global: ['Banking', 'Non-banking finance', 'Insurance', 'Capital markets', 'Real estate', 'Retail', 'Education',
+    'Trading and distribution', 'Diversified holdings', 'Power and utilities', 'Water and environment', 'Media and entertainment'],
+});
+export function notApplicable(sector, key) {
+  const list = NOT_APPLICABLE[key]; if (!list) return false;
+  return list.some((n) => nameKey(n) === nameKey(canonicalSector(sector) || sector));
 }
 
 /* ── Returns from prices ──────────────────────────────────────────────── */

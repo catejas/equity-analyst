@@ -637,7 +637,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="02-12-2026.39";</script>
+<script>window.APP_BUILD="07-12-2026.40";</script>
 </head>
 <body>
 
@@ -889,6 +889,7 @@ body.previewing{overflow:hidden;}
       <button class="btn sm" id="btnCancelImport" style="margin:0;">Cancel</button>
     </div>
     <input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden>
+    <input type="file" id="filedFile" accept=".xml,.xbrl,.csv,.txt,.json,text/xml,text/csv,application/xml,application/json,text/plain" hidden>
     <div id="importMsg" class="note"></div>
     <div id="reviewBox" class="hidden"></div>
     <button class="btn sm pri hidden" id="btnSaveImport">SAVE TO REPORT &amp; SCORING</button>
@@ -3845,6 +3846,8 @@ $('#btnDoImport').addEventListener('click', function(){
 
     /* Build 36: parts are gathered, and several blocks joined into one,
        before anything below reads the reply. */
+    /* Build 40: a second research tool's check, not a payload. */
+    if(trySecondSource(raw)) return;
     JOIN_NOTE = JOIN_NOTE_KEEP; JOIN_NOTE_KEEP = '';
     var gate = partsGate(raw);
     if(gate === 'held') return;
@@ -6485,6 +6488,85 @@ function readCheckHtml(rc){
   return h;
 }
 function depthBox(rec){
+  var dbx = depthBoxOnly(rec);
+  return dbx + (dbx ? checksBox(rec) : '');
+}
+/* Build 40: how this company's figures were checked, and the two ways to
+   check them — the company's own filing, and a second research tool. */
+function checksBox(rec){
+  if(!rec || rec.kind === 'finder' || !window.EQ || !EQ.filings) return '';
+  /* Company lines only: a Top 3 company (T|…) or one researched on its own (C|…). */
+  if(!/^[TC]\|/.test(String(recLine(rec) || ''))) return '';
+  var co = recCo(rec);
+  if(!co || !co.financials) return '';
+  var fc = (co.filedCheck || []).slice(-1)[0], ss = co.secondSource;
+  var line = fc
+    ? 'Filing (' + esc(fc.source) + '): ' + fc.agree + ' of ' + fc.compared + ' agree'
+      + (fc.differ ? ', <b style="color:var(--red)">' + fc.differ + ' differ</b> — filed figure used' : '') + (fc.added ? ', ' + fc.added + ' added' : '') + '.'
+    : 'Not yet checked against the company’s filing.';
+  if(ss) line += ' Second source: ' + ss.agree + ' agree' + (ss.differ ? ', <b style="color:var(--red)">' + ss.differ + ' differ</b>' : '') + '.';
+  var sc = []; try{ sc = EQ.filings.senseChecks(co); }catch(e){}
+  if(sc.length) line += ' <b style="color:var(--red)">' + sc.length + ' sense check' + (sc.length === 1 ? '' : 's') + ' failed</b> (in the report).';
+  return '<div class="depth chk"><div class="dh"><span>Figures checked</span><b>' + (fc ? (fc.differ ? 'filing differs' : 'filing agrees') : 'unchecked') + '</b></div>'
+    + '<div class="dl">' + line + '</div>'
+    + '<div class="grid2" style="margin-top:6px;"><button type="button" class="btn xs filed-btn" data-rec="' + esc(rec.id) + '" style="margin:0;">Filed figures</button>'
+    + '<button type="button" class="btn xs second-btn" data-rec="' + esc(rec.id) + '" style="margin:0;">Second-source prompt</button></div>'
+    + '<div class="hint" style="margin-top:4px;">Filed figures: the results XBRL (.xml) from NSE or BSE, or a CSV of the results. The filing wins over the research.</div></div>';
+}
+var FILED_TARGET = null;
+document.addEventListener('click', function(ev){
+  if(!ev.target.closest) return;
+  var fb = ev.target.closest('.filed-btn');
+  if(fb){ FILED_TARGET = fb.getAttribute('data-rec'); var fi = $('#filedFile'); if(fi){ fi.value = ''; fi.click(); } return; }
+  var sb = ev.target.closest('.second-btn');
+  if(sb){
+    var r = recById(sb.getAttribute('data-rec')), co = recCo(r); if(!co) return;
+    deliverPrompt(EQ.filings.verifyPrompt(co, r.data), 'Second-source prompt copied for ' + (co.name || co.symbol)
+      + '.\n\nPaste it into a DIFFERENT research tool (or a new chat), so it looks the figures up on its own. '
+      + 'Bring its json block back with any Import button; the app sets it beside the research.');
+  }
+});
+if($('#filedFile')) $('#filedFile').addEventListener('change', function(){
+  var f = this.files && this.files[0]; if(!f || !FILED_TARGET) return;
+  var id = FILED_TARGET, rd = new FileReader();
+  rd.onload = function(){ applyFiledText(id, String(rd.result || ''), f.name); };
+  rd.readAsText(f);
+});
+function applyFiledText(id, text, name){
+  var lib = libRead(), hit = lib.filter(function(r){ return r.id === id; })[0];
+  if(!hit || !recCo(hit)){ alert('That research is no longer saved.'); return null; }
+  var filed = EQ.filings.parseFiled(text, hit.data, name);
+  if(!filed.rows.length){ alert('No results figures could be read from ' + (name || 'that file') + '. Bring the results XBRL (.xml) from NSE or BSE, or a CSV with periods (FY26, Q2FY27, Mar 2026) and line items (Revenue, Net profit, EPS…).'); return null; }
+  var chk = EQ.filings.applyFiled(hit.data, filed);
+  if(!libWrite(lib)) return null;
+  renderReportPage();
+  alert('Filed figures read (' + filed.kind + ', ' + chk.periods.join(', ') + ').\n\n' + chk.agree + ' of ' + chk.compared + ' agree with the research within 1%'
+    + (chk.differ ? '; ' + chk.differ + ' differ, and the filed figure is now used' : '') + (chk.added ? '; ' + chk.added + ' added' : '')
+    + '.\n\nThe company report lists every difference under "How the figures were checked".');
+  return chk;
+}
+window.applyFiledText = applyFiledText;
+/* A second research tool's reply, brought back with any Import button. */
+function trySecondSource(raw){
+  if(!window.EQ || !EQ.filings) return false;
+  var m = /```(?:json)?\s*([\s\S]*?)```/.exec(raw), t = m ? m[1] : raw, obj = null;
+  try{ obj = JSON.parse(t.trim()); }catch(e){ return false; }
+  if(!EQ.filings.isSecondSource(obj)) return false;
+  var sym = String(obj.secondSource.symbol || '').toUpperCase().replace(/\.(NS|BO)$/, '');
+  var lib = libRead(), hits = lib.filter(function(r){ var c = recCo(r); return r.kind !== 'finder' && c && String(c.symbol || '').toUpperCase().replace(/\.(NS|BO)$/, '') === sym; })
+    .sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+  if(!hits.length){ alert('No saved research for ' + (sym || 'that company') + ', so the second source has nothing to be set against.'); return true; }
+  var co = recCo(hits[0]);
+  co.secondSource = EQ.filings.readSecondSource(co, obj);
+  libWrite(lib);
+  $('#importCard').classList.add('hidden'); $('#importText').value = '';
+  renderReportPage();
+  alert('Second source read for ' + (co.name || sym) + ': ' + co.secondSource.agree + ' agree, ' + co.secondSource.differ + ' differ. '
+    + 'The company report sets them side by side under "How the figures were checked".');
+  return true;
+}
+window.trySecondSource = trySecondSource;
+function depthBoxOnly(rec){
   if(!rec || !rec.data || !window.EQ || !EQ.completeness) return '';
   var dp;
   try{ dp = EQ.completeness.completeness(rec.data); }catch(e){ return ''; }
