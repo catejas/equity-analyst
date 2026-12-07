@@ -54,3 +54,21 @@ for (const [name, url, acc] of PROBES) {
   const looksData = /revenue|totalRevenue|Net Profit|"Table"|NSE Symbol|SYMBOL/i.test(r.body);
   console.log(`${name}: ${r.status} in ${r.ms} ms, ${r.len} bytes${looksData ? ', has figures' : ''} (robots ${a.robots}) | ${r.head}`);
 }
+
+/* mode dump: print each answering page gzipped and base64'd between markers,
+   so the page structure can be studied without fetching from elsewhere. */
+if (process.env.PROBE_DUMP) {
+  const { gzipSync } = await import('node:zlib');
+  const pages = [['screener', 'https://www.screener.in/company/BEL/consolidated/'], ['screener-pnb', 'https://www.screener.in/company/PNB/consolidated/'],
+    ['moneycontrol', 'https://www.moneycontrol.com/financials/bharatelectronics/profit-lossVI/BE03'],
+    ['groww', 'https://groww.in/stocks/bharat-electronics-ltd'], ['icici', 'https://www.icicidirect.com/stocks/bharat-electronics-ltd-share-price']];
+  for (const [k, u] of pages) {
+    if (!(await allowed(u)).ok) continue;
+    const r = await get(u, 'text/html');
+    const b64 = gzipSync(Buffer.from(r.body)).toString('base64');
+    console.log(`=====BEGIN ${k} ${r.status}=====`);
+    for (let i = 0; i < b64.length; i += 4000) console.log(b64.slice(i, i + 4000));
+    console.log(`=====END ${k}=====`);
+    await new Promise((s) => setTimeout(s, 1500));
+  }
+}
