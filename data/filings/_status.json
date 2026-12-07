@@ -1,9 +1,21 @@
 {
- "at": "2026-12-07T11:27:18.603Z",
+ "at": "2026-12-07T14:21:33.434Z",
  "tried": 2,
- "written": 0,
- "failed": [
-  "BEL: no answer from NSE in 25 s",
-  "PNB: no answer from NSE in 25 s"
- ]
+ "written": 2,
+ "failed": [],
+ "sources": {
+  "nse": {
+   "ok": 0,
+   "failed": 2
+  },
+  "screener": {
+   "ok": 2,
+   "failed": 0
+  },
+  "groww": {
+   "ok": 2,
+   "failed": 0
+  }
+ },
+ "known": 2
 }
