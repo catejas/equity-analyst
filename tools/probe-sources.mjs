@@ -1,0 +1,52 @@
+/* Which financial-data sources answer GitHub's servers? Honest requests only:
+ * our own User-Agent, no browser disguise, and a path is fetched only when the
+ * site's robots.txt allows it. Prints one line per source. Run by the
+ * "Filed results" workflow with mode=probe. */
+const UA = 'EquityAnalyst/1.0 (academic research tool; +https://github.com/catejas/equity-analyst)';
+const T = 20000;
+const get = async (url, accept = '*/*') => {
+  const t0 = Date.now();
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: accept }, signal: AbortSignal.timeout(T), redirect: 'follow' });
+    const body = await r.text();
+    return { status: r.status, ms: Date.now() - t0, len: body.length, head: body.slice(0, 160).replace(/\s+/g, ' '), body };
+  } catch (e) { return { status: e.name === 'TimeoutError' ? 'timeout' : 'error ' + (e.cause?.code || e.message), ms: Date.now() - t0, len: 0, head: '', body: '' }; }
+};
+const robotsCache = {};
+async function allowed(url) {
+  const u = new URL(url);
+  if (!(u.origin in robotsCache)) {
+    const r = await get(u.origin + '/robots.txt', 'text/plain');
+    const rules = []; let on = false;
+    for (const line of (typeof r.status === 'number' && r.status < 400 ? r.body : '').split(/\r?\n/)) {
+      const [k, ...v] = line.split(':'); const key = (k || '').trim().toLowerCase(), val = v.join(':').trim();
+      if (key === 'user-agent') on = val === '*';
+      else if (on && key === 'disallow' && val) rules.push(val);
+    }
+    robotsCache[u.origin] = { rules, status: r.status };
+  }
+  const p = u.pathname + u.search;
+  const hit = robotsCache[u.origin].rules.find((d) => p.startsWith(d.replace(/\*.*$/, '')));
+  return { ok: !hit, rule: hit || null, robots: robotsCache[u.origin].status };
+}
+const now = Math.floor(Date.now() / 1000), five = now - 6 * 365 * 86400;
+const yf = (sym, types) => `https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${sym}?type=${types}&period1=${five}&period2=${now}`;
+const PROBES = [
+  ['NSE API (results list)', 'https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol=BEL&period=Annual', 'application/json'],
+  ['NSE archives', 'https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv', 'text/csv'],
+  ['BSE API (company header)', 'https://api.bseindia.com/BseIndiaAPI/api/ComHeader/w?quotetype=EQ&scripcode=500049&seriesid=', 'application/json'],
+  ['BSE API (results announcements)', 'https://api.bseindia.com/BseIndiaAPI/api/AnnSubCategoryGetData/w?pageno=1&strCat=Result&strPrevDate=20250101&strScrip=500049&strSearch=P&strToDate=20261207&strType=C&subcategory=-1', 'application/json'],
+  ['Yahoo Finance (annual statements)', yf('BEL.NS', 'annualTotalRevenue,annualNetIncome,annualEBITDA,annualDilutedEPS,annualStockholdersEquity,annualTotalDebt'), 'application/json'],
+  ['Screener.in (company page)', 'https://www.screener.in/company/BEL/consolidated/', 'text/html'],
+  ['Moneycontrol (financials page)', 'https://www.moneycontrol.com/financials/bharatelectronics/profit-lossVI/BE03', 'text/html'],
+  ['Groww (stock page)', 'https://groww.in/stocks/bharat-electronics-ltd', 'text/html'],
+  ['ICICI Direct (stock page)', 'https://www.icicidirect.com/stocks/bharat-electronics-ltd-share-price', 'text/html'],
+  ['Sharekhan (stock page)', 'https://www.sharekhan.com/stock-market/bharat-electronics-ltd/BEL', 'text/html'],
+];
+for (const [name, url, acc] of PROBES) {
+  const a = await allowed(url);
+  if (!a.ok) { console.log(`${name}: robots.txt disallows (${a.rule}) — not fetched`); continue; }
+  const r = await get(url, acc);
+  const looksData = /revenue|totalRevenue|Net Profit|"Table"|NSE Symbol|SYMBOL/i.test(r.body);
+  console.log(`${name}: ${r.status} in ${r.ms} ms, ${r.len} bytes${looksData ? ', has figures' : ''} (robots ${a.robots}) | ${r.head}`);
+}

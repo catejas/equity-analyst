@@ -17,12 +17,16 @@ on:
         description: 'Symbols to fetch now, separated by spaces (blank = watch list + Nifty 500)'
         required: false
         default: ''
+      mode:
+        description: 'fetch (default) or probe (only report which sources answer)'
+        required: false
+        default: 'fetch'
 
 permissions:
   contents: write
 
 concurrency:
-  group: nse-filings
+  group: filings-${{ github.event.inputs.mode || 'fetch' }}
   cancel-in-progress: false
 
 jobs:
@@ -36,12 +40,18 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Probe the sources
+        if: ${{ github.event.inputs.mode == 'probe' }}
+        run: node tools/probe-sources.mjs
+
       - name: Fetch filed results from NSE
+        if: ${{ github.event.inputs.mode != 'probe' }}
         env:
           SYMBOLS: ${{ github.event.inputs.symbols }}
         run: node tools/fetch-filings.mjs $SYMBOLS
 
       - name: Save what changed
+        if: ${{ github.event.inputs.mode != 'probe' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
