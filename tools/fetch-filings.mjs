@@ -45,6 +45,10 @@ export const NSE_LISTINGS = [
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/* NSE's front door can hold a connection open that it never answers; no
+   request waits longer than this. */
+const TIMEOUT_MS = Number(process.env.FILINGS_TIMEOUT_MS || 25000);
+const timed = (opts = {}) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { ...opts, signal: AbortSignal.timeout(TIMEOUT_MS) } : opts);
 
 /* Every XBRL link in an answer, with what the answer says about it. */
 export function xbrlLinks(json) {
@@ -80,14 +84,15 @@ export function mergeRows(files) {
 export async function nseSession(fetchFn = fetch) {
   let cookie = '';
   try {
-    const r = await fetchFn('https://www.nseindia.com/', { headers: { 'User-Agent': UA, Accept: 'text/html' } });
+    const r = await fetchFn('https://www.nseindia.com/', timed({ headers: { 'User-Agent': UA, Accept: 'text/html' } }));
     const sc = typeof r.headers.getSetCookie === 'function' ? r.headers.getSetCookie() : [r.headers.get('set-cookie') || ''];
     cookie = sc.filter(Boolean).map((c) => c.split(';')[0]).join('; ');
-  } catch {}
+    console.log(`NSE home page: HTTP ${r.status}, ${cookie ? cookie.split('; ').length + ' cookie(s)' : 'no cookies'}`);
+  } catch (e) { console.log('NSE home page: ' + (e.name === 'TimeoutError' ? 'no answer in ' + TIMEOUT_MS / 1000 + ' s' : (e.message || e))); }
   const headers = { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', Referer: 'https://www.nseindia.com/companies-listing/corporate-filings-financial-results', Cookie: cookie };
   return {
-    json: async (url) => { const r = await fetchFn(url, { headers }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); },
-    text: async (url) => { const r = await fetchFn(url, { headers: { ...headers, Accept: 'application/xml,text/xml,*/*' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); },
+    json: async (url) => { const r = await fetchFn(url, timed({ headers })); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); },
+    text: async (url) => { const r = await fetchFn(url, timed({ headers: { ...headers, Accept: 'application/xml,text/xml,*/*' } })); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); },
   };
 }
 
@@ -95,7 +100,7 @@ export async function fetchSymbol(symbol, { session, previous = null, pause = PA
   const links = [];
   const errors = [];
   for (const make of NSE_LISTINGS) {
-    try { links.push(...xbrlLinks(await session.json(make(symbol)))); } catch (e) { errors.push(String(e.message || e)); }
+    try { links.push(...xbrlLinks(await session.json(make(symbol)))); } catch (e) { errors.push(e && e.name === 'TimeoutError' ? 'no answer from NSE in ' + TIMEOUT_MS / 1000 + ' s' : String(e.message || e)); }
     await sleep(pause);
   }
   const done = new Map((previous?.files || []).map((f) => [f.url, f]));
@@ -119,7 +124,7 @@ export async function fetchSymbol(symbol, { session, previous = null, pause = PA
 
 async function nifty500(session) {
   try {
-    const r = await fetch('https://archives.nseindia.com/content/indices/ind_nifty500list.csv', { headers: { 'User-Agent': UA } });
+    const r = await fetch('https://archives.nseindia.com/content/indices/ind_nifty500list.csv', timed({ headers: { 'User-Agent': UA } }));
     const t = await r.text();
     return t.split(/\r?\n/).slice(1).map((l) => (l.split(',')[2] || '').trim()).filter(Boolean);
   } catch { return []; }
@@ -140,8 +145,8 @@ async function main() {
     status.tried++;
     try {
       const out = await fetchSymbol(sym, { session, previous: prev, log: console.log });
-      if (out.rows.length) { fs.writeFileSync(file, JSON.stringify(out)); status.written++; }
-      else status.failed.push(sym + ': ' + (out.errors[0] || 'no XBRL found'));
+      if (out.rows.length) { fs.writeFileSync(file, JSON.stringify(out)); status.written++; console.log(`${sym}: ${out.rows.length} period(s) saved`); }
+      else { status.failed.push(sym + ': ' + (out.errors[0] || 'no XBRL found')); console.log(`${sym}: nothing saved — ${out.errors.slice(0, 3).join(' | ') || 'no XBRL found'}`); }
     } catch (e) { status.failed.push(sym + ': ' + (e.message || e)); }
   }
   fs.writeFileSync(path.join(OUT, '_status.json'), JSON.stringify(status, null, 1));
