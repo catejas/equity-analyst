@@ -146,7 +146,7 @@ const card = async (p) => { await tab(p, 'score'); await p.waitForTimeout(250);
       await tab(p, 'company'); await p.waitForTimeout(150);
       const slot = await p.evaluate((r) => { const el = document.querySelector(`#coBoxes .runbox[data-rank="${r}"]`);
         return { done: el.classList.contains('done'), text: el.querySelector('h2').innerText.replace(/\s+/g, ' ') }; }, rank);
-      ok(`  and its slot shows it as imported`, slot.done && /imported/.test(slot.text) && slot.text.includes(co[2]), slot.text);
+      ok(`  and its slot shows it as imported`, slot.done && /imported/.test(slot.text) && slot.text.toLowerCase().includes(String(co[2]).toLowerCase()), slot.text);
       const c = await card(p);
       ok(`  and the Score Card shows it, in this study`, c.doc.includes(co[2]) && c.doc.includes(sec),
         c.doc || c.sheet.slice(0, 60));

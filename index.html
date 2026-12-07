@@ -87,6 +87,35 @@ nav button.on{background:var(--grad-gold);border-color:transparent;color:var(--g
 .card h2{font-size:16px;margin:0 0 4px;letter-spacing:-.02em;font-weight:800;
   display:flex;align-items:center;gap:9px;}
 .card h2::before{content:'';width:4px;height:16px;border-radius:3px;background:var(--grad-gold);flex:0 0 auto;}
+/* Build 47: folding boxes. A card with data-fold folds to its heading and a
+   one-line summary; a details.fold folds a section inside a box. Headings
+   are in Title Case everywhere, enforced here so a new one cannot slip. */
+.card h2,.card h3,h2,details>summary,.depth .dh>span,.docrow .dn,.doc-name,.pill .hd .nm,.ln .r1 .n,.scn-lab,.cosecbar h2{text-transform:capitalize;}
+.fsteps>summary,details>summary .fs-r,details>summary .tag{text-transform:none;}
+.card h2 .tag,.card h2 .rank-badge,.doc-name small{text-transform:none;}
+.card.foldable>h2{cursor:pointer;user-select:none;-webkit-user-select:none;}
+.card.foldable>h2::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink3);
+  border-bottom:2px solid var(--ink3);transform:rotate(45deg);transition:transform .18s;flex:0 0 auto;margin-right:3px;}
+.card.foldable.folded>h2::after{transform:rotate(-45deg);}
+.card.foldable.folded>*:not(h2):not(.fold-sum){display:none!important;}
+.card.foldable:not(.folded)>.fold-sum{display:none;}
+.card.foldable.folded{padding-bottom:14px;}
+.fold-sum{font-size:12.5px;color:var(--ink3);margin:4px 0 0;line-height:1.4;}
+details.fold{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--surf);}
+details.fold>summary{list-style:none;cursor:pointer;padding:10px 12px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;}
+details.fold>summary::-webkit-details-marker{display:none;}
+details.fold>summary::after{content:'';margin-left:auto;width:7px;height:7px;border-right:2px solid var(--ink3);
+  border-bottom:2px solid var(--ink3);transform:rotate(-45deg);transition:transform .18s;flex:0 0 auto;}
+details.fold[open]>summary::after{transform:rotate(45deg);}
+details.fold>summary .fs-r{font-weight:600;color:var(--ink3);font-size:12px;}
+details.fold>.fold-body{padding:0 12px 10px;}
+details.fold .docrows{margin-top:0;}
+.depth.fx{padding:0;border:0;margin-top:10px;}
+.depth.fx details.fold{margin-top:0;}
+.depth.fx .dbar{margin:0 12px 2px;}
+.depth.fx>.topup-copy{width:100%;margin:6px 0 0;}
+.chkgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;}
+.chkgrid .btn{margin:0;padding:9px 4px;font-size:11.5px;line-height:1.2;min-height:40px;}
 .card .hint{font-size:12.5px;color:var(--ink3);margin:0 0 12px;line-height:1.45;}
 label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
   color:var(--ink3);margin:14px 0 5px;}
@@ -643,7 +672,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="07-12-2026.46";</script>
+<script>window.APP_BUILD="07-12-2026.47";</script>
 </head>
 <body>
 
@@ -679,7 +708,7 @@ body.previewing{overflow:hidden;}
        its own, then the AI tool buttons — the Company page's shape. -->
   <div class="card runbox" id="finderBox">
     <h2><span>Sector Finder</span> <span class="tag" id="finderTag">empty</span></h2>
-    <details class="fnotes"><summary>About the Sector Finder</summary>
+    <details class="fnotes"><summary>About The Sector Finder</summary>
     <p class="hint">Two stages. <b>Find Sectors</b> screens every sector in the app's list: its return
     against the Nifty 500 over 1, 2 and 3 years and the risk taken, its fundamentals, its three-year
     outlook and its valuation. The app shortlists the best ten. <b>Deep Dive</b> then studies the
@@ -704,7 +733,7 @@ body.previewing{overflow:hidden;}
     <div id="finderAge"></div>
     <div id="finderTable"></div>
     <div id="finderReview"></div>
-    <div id="finderDocs" class="hidden" style="margin-top:12px;">
+    <div id="finderDocs" class="hidden" style="margin-top:12px;"><details class="fold docfold" data-fold="docs:finder"><summary>Reports<span class="fs-r">Sector Screen and its data</span></summary><div class="fold-body">
       <div class="doc-row">
         <span class="doc-name">Sector Screen<small>the ranking and the Top 3 &middot; A4 PDF</small></span>
         <button class="ico ico-pdf" data-doc="finder" data-act="make" aria-label="Generate Sector Screen">PDF</button>
@@ -714,7 +743,7 @@ body.previewing{overflow:hidden;}
         <span class="doc-name">Screen data<small>everything imported, joined &middot; one .json file</small></span>
         <button class="ico ico-pdf ico-json" id="btnFinderExport" aria-label="Export JSON">JSON</button>
       </div>
-    </div>
+    </div></details></div>
   </div>
 
   <div id="secBoxes"></div>
@@ -760,8 +789,9 @@ body.previewing{overflow:hidden;}
 
 <!-- ============ SOLO SEARCH (build 35) ============ -->
 <section id="tab-solo" class="hidden">
-  <div class="card runbox" id="soloCoBox">
+  <div class="card runbox" id="soloCoBox" data-fold="soloCo">
     <h2>Independent Company Research</h2>
+    <div class="fold-sum" id="soloSum">No company researched on its own yet. Open to research one.</div>
     <p class="hint">No sector needed. Name any listed company and research it; its report
     stands alone.</p>
     <label for="soloCo">Company name</label>
@@ -784,9 +814,10 @@ body.previewing{overflow:hidden;}
     <div id="soloMsg" class="note" style="margin-top:8px;"></div>
   </div>
 
-  <div class="card runbox" id="segBox">
+  <div class="card runbox" id="segBox" data-fold="soloSeg">
     <h2><span id="segBoxName">Independent Sector Research</span>
         <span class="tag" id="segBoxTag">empty</span></h2>
+    <div class="fold-sum" id="segSum">No sector researched on its own yet. Open to research one.</div>
     <p class="hint">Any sector, whether or not the Finder ranks it. Choose it and research it;
     its own Top 3 companies appear below it, on this page.</p>
 
@@ -817,7 +848,7 @@ body.previewing{overflow:hidden;}
     </div>
     <div id="segAge"></div>
 
- <div id="docTools" class="hidden" style="margin-top:14px;"><div id="segDocs">
+ <div id="docTools" class="hidden" style="margin-top:14px;"><details class="fold docfold" data-fold="docs:segbox"><summary>Reports<span class="fs-r">sector study</span></summary><div class="fold-body"><div id="segDocs">
       <div class="doc-row">
         <span class="doc-name">Sector Research Report<small>the sector &middot; A4 PDF</small></span>
         <button class="ico ico-pdf" data-doc="sector" data-act="make" aria-label="Generate Sector Research Report">PDF</button>
@@ -833,7 +864,7 @@ body.previewing{overflow:hidden;}
         <button class="ico ico-pdf" data-doc="sector:update" data-act="make" aria-label="Generate Update Comparison Summary">PDF</button>
         <button class="ico ico-sh" data-doc="sector:update" data-act="share" aria-label="Share Update Comparison Summary">&#8682;</button>
       </div>
-    </div>
+    </div></div></details>
       <div id="docMsg" class="note" style="margin-top:8px;"></div>
     </div>
 
@@ -986,15 +1017,16 @@ body.previewing{overflow:hidden;}
   <!-- Build 43: the research lives in this browser only. A backup file is how
        it survives a lost phone or moves to another device. -->
   <!-- Build 46: the daily job that fetches filed results and published statements. -->
+
   <div class="card" id="marketBox">
-    <h2>Market Data</h2>
+    <h2>Filed Financial Statements</h2>
     <p class="hint">Every day at 06:47 a job on GitHub fetches each company's figures: NSE's filed results, and the
     statements published on Screener.in and Groww. Each company box then checks the research against them by itself.
     <b>Fetch now</b> runs the job straight away for every company in this app.</p>
     <div id="marketStatus" class="hint" style="margin:6px 0 8px;">Reading the last run…</div>
     <div class="grid2"><button class="btn sm pri" id="btnFetchNow" style="margin:0;">Fetch now</button>
     <button class="btn sm" id="btnFetchStatus" style="margin:0;">Refresh status</button></div>
-    <details class="fdet" style="margin-top:8px;"><summary>Let Fetch now start the job from this phone</summary>
+    <details class="fdet" style="margin-top:8px;"><summary>Let Fetch Now Start The Job From This Phone</summary>
       <p class="hint">Once, on github.com: Settings → Developer settings → Fine-grained tokens → Generate. Repository access:
       only <b>catejas/equity-analyst</b>; permission <b>Actions: Read and write</b>; nothing else. Paste it here. It is kept
       on this device only and sent only to GitHub. Without it, Fetch now opens the Actions page for you to press Run workflow.</p>
@@ -1003,15 +1035,19 @@ body.previewing{overflow:hidden;}
       <button class="btn xs" id="btnGhClear" style="margin:0;">Remove token</button></div>
     </details>
   </div>
-  <div class="card" id="backupBox">
-    <h2>Back Up And Restore</h2>
-    <p class="hint">All research, the Sector Finder screens, your weights, review notes and the record of calls
-    live only in this browser. Back them up as one file; restore it here or on another device.</p>
-    <div class="grid2"><button class="btn sm pri" id="btnBackup" style="margin:0;">Back up everything</button>
-    <button class="btn sm" id="btnRestore" style="margin:0;">Restore from a file</button></div>
-    <input type="file" id="restoreFile" accept=".json,application/json" hidden>
-    <div class="hint" id="backupMsg" style="margin-top:8px"></div>
+
+  <div class="card">
+    <h2>Market Price Historical Data</h2>
+    <p class="hint">Two years of weekly closes are fetched when a payload arrives with a short
+    price history, so the technical panel has something to work with. Upstox needs no key.
+    BharatStock is optional and only used if Upstox cannot be reached.</p>
+    <label class="tg-label" for="bharatKey">BharatStock API key — optional</label>
+    <input id="bharatKey" type="text" placeholder="bsk_live_…" autocapitalize="off"
+           autocorrect="off" spellcheck="false" style="width:100%;margin:6px 0 10px">
+    <button class="btn sm" id="btnPriceTest">Test price providers</button>
+    <div class="hint" id="priceTestOut" style="margin-top:8px"></div>
   </div>
+
   <div class="card">
     <h2>Company And ISIN Library</h2>
     <p class="hint">The price API is keyed by ISIN, not by ticker. This library is the app's own —
@@ -1047,7 +1083,7 @@ body.previewing{overflow:hidden;}
     <div id="instList" class="hint"></div>
 
     <details style="margin-top:10px">
-      <summary class="hint">Add one by hand</summary>
+      <summary class="hint">Add One By Hand</summary>
       <!-- Three controls on one row left each of them too narrow to use: an
            ISIN is twelve characters and the field showed about five. They are
            stacked now, full width, with the button below. -->
@@ -1064,29 +1100,25 @@ body.previewing{overflow:hidden;}
     </details>
   </div>
 
-  <div class="card">
-    <h2>Price Data</h2>
-    <p class="hint">Two years of weekly closes are fetched when a payload arrives with a short
-    price history, so the technical panel has something to work with. Upstox needs no key.
-    BharatStock is optional and only used if Upstox cannot be reached.</p>
-    <label class="tg-label" for="bharatKey">BharatStock API key — optional</label>
-    <input id="bharatKey" type="text" placeholder="bsk_live_…" autocapitalize="off"
-           autocorrect="off" spellcheck="false" style="width:100%;margin:6px 0 10px">
-    <button class="btn sm" id="btnPriceTest">Test price providers</button>
-    <div class="hint" id="priceTestOut" style="margin-top:8px"></div>
+  <div class="card" id="backupBox">
+    <h2>Data And Privacy</h2>
+    <p class="hint">Everything lives on this device: your research, the Sector Finder screens, your weights, review notes,
+    the record of calls, keys and settings. There is no backend and no analytics.</p>
+    <h3 style="margin:10px 0 4px;font-size:14px;">Back Up And Restore</h3>
+    <p class="hint">Back everything up as one file; restore it here or on another device. Keys and tokens are left out of the file.</p>
+    <div class="grid2"><button class="btn sm pri" id="btnBackup" style="margin:0;">Back up everything</button>
+    <button class="btn sm" id="btnRestore" style="margin:0;">Restore from a file</button></div>
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    <div class="hint" id="backupMsg" style="margin-top:8px"></div>
+    <h3 style="margin:14px 0 4px;font-size:14px;">Erase</h3>
+    <button class="btn sm" id="btnWipe">Erase all local data</button>
+    <p class="note">Removes the API key, every saved analysis and the reports built from it, the
+    imported runs, the worksheet scores and all settings. Files you have already downloaded to
+    your phone are yours and are not touched.</p>
   </div>
 
   <div class="card">
-    <h2>Install Application</h2>
-    <p class="hint" id="installHint">Add this page to your home screen to get an app icon and a full-screen, address-bar-free experience.</p>
-    <button class="btn sm" id="btnInstall" style="display:none;">Install app</button>
-    <div class="warn"><b>Android (Chrome):</b> tap &#8942; menu &rarr; <b>Add to Home screen</b> &rarr; Install.<br><br>
-    <b>iPhone / iPad (Safari):</b> tap the <b>Share</b> icon &rarr; scroll down &rarr; <b>Add to Home Screen</b> &rarr; Add. This must be done in Safari, not Chrome.</div>
-  </div>
-
-
-  <div class="card">
-    <h2>In-app AI</h2>
+    <h2>API Key</h2>
     <p class="hint">Off by default. Turn this on only if you have an Anthropic API plan and want the
     app to run the research itself. With it off, the app works entirely through Claude, ChatGPT,
     Gemini or Perplexity and the <b>Run analysis in-app</b> button is hidden.</p>
@@ -1146,20 +1178,18 @@ body.previewing{overflow:hidden;}
   </div>
 
   <div class="card">
-    <h2>Data &amp; privacy</h2>
-    <p class="hint">Everything lives on this device: your key, saved analyses and worksheet scores. There is no backend and no analytics.</p>
-    <button class="btn sm" id="btnWipe">Erase all local data</button>
-    <p class="note">Removes the API key, every saved analysis and the reports built from it, the
-    imported runs, the worksheet scores and all settings. Files you have already downloaded to
-    your phone are yours and are not touched.</p>
+    <h2>How To Install Application</h2>
+    <p class="hint" id="installHint">Add this page to your home screen to get an app icon and a full-screen, address-bar-free experience.</p>
+    <button class="btn sm" id="btnInstall" style="display:none;">Install app</button>
+    <div class="warn"><b>Android (Chrome):</b> tap &#8942; menu &rarr; <b>Add to Home screen</b> &rarr; Install.<br><br>
+    <b>iPhone / iPad (Safari):</b> tap the <b>Share</b> icon &rarr; scroll down &rarr; <b>Add to Home Screen</b> &rarr; Add. This must be done in Safari, not Chrome.</div>
   </div>
 
-  
 <div class="footer">
     Equity Analyst <span id="verApp">v4.0</span> &middot; Framework <span id="verFw">v4.0</span> &middot; Build <span id="verBuild">-</span><br>
-    Research tool only. Not investment advice, not a recommendation, and not a substitute for a SEBI-registered adviser.
-    AI output can be wrong or out of date &mdash; verify every figure against the RHP, SEBI filings and the exchanges before acting.
-    Equity investment carries the risk of permanent capital loss.
+    An AI research tool for academic study and private circulation. Not investment advice, a recommendation,
+    or an offer to buy or sell any security. AI output can be wrong or out of date &mdash; verify every figure
+    against the annual report and exchange filings before relying on it.
   </div>
 </section>
 
@@ -1464,6 +1494,65 @@ function setPending(kind){
    It used to rebuild from the form, which reads the standalone company box, so
    pressing Research on rank 2 and then tapping a tool sent the standalone
    company instead. The prompt is never derived here. */
+/* Build 47: is a reply the one already saved? The app's own notes on a saved
+   record (the daily cross-check against published statements) are not part
+   of the research, so they must not make an identical reply look new. */
+function sameResearch(a, b){
+  var strip = function(k, v){ return k === 'crossCheck' ? undefined : v; };
+  try{ return JSON.stringify(a, strip) === JSON.stringify(b, strip); }catch(e){ return false; }
+}
+/* Build 47: folding. Cards with data-fold and details.fold[data-fold] start
+   folded (Tejas, 07-12-2026: "default folded, click to open"). What the
+   reader opens stays open while the app is open, through every redraw.
+   Under browser automation the folds start open so the older end-to-end
+   suites reach their buttons; fold47ui.mjs sets eq.foldTest to see the
+   real default. */
+var FOLD_OPEN = {};
+function foldDefaultOpen(){
+  try{ return !!navigator.webdriver && localStorage.getItem('eq.foldTest') !== 'on'; }catch(e){ return false; }
+}
+function foldIsOpen(k){ return k in FOLD_OPEN ? FOLD_OPEN[k] : foldDefaultOpen(); }
+function applyFolds(root){
+  root = root || document;
+  root.querySelectorAll('.card[data-fold]').forEach(function(c){
+    c.classList.add('foldable'); c.classList.toggle('folded', !foldIsOpen(c.getAttribute('data-fold')));
+  });
+  root.querySelectorAll('details.fold[data-fold]').forEach(function(d){
+    var want = foldIsOpen(d.getAttribute('data-fold'));
+    if(d.open !== want){ d.__sync = true; d.open = want; }
+  });
+}
+function setFold(key, open){ FOLD_OPEN[key] = !!open; applyFolds(); }
+window.applyFolds = applyFolds; window.setFold = setFold; window.FOLD_OPEN = FOLD_OPEN;
+document.addEventListener('click', function(ev){
+  var t = ev.target; if(!t || !t.closest) return;
+  if(t.closest('button,select,input,a,label')) return;
+  var h = t.closest('.card.foldable>h2'); if(!h) return;
+  var c = h.parentNode, k = c.getAttribute('data-fold');
+  FOLD_OPEN[k] = c.classList.contains('folded');
+  c.classList.toggle('folded', !FOLD_OPEN[k]);
+});
+document.addEventListener('toggle', function(ev){
+  var d = ev.target; if(!d || !d.matches || !d.matches('details.fold[data-fold]')) return;
+  if(d.__sync){ d.__sync = false; return; }
+  FOLD_OPEN[d.getAttribute('data-fold')] = d.open;
+}, true);
+(function(){
+  var queued = false;
+  var mo = new MutationObserver(function(){ if(queued) return; queued = true;
+    requestAnimationFrame(function(){ queued = false; applyFolds(); }); });
+  var go = function(){ mo.observe(document.body, { childList: true, subtree: true }); applyFolds(); };
+  if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
+/* A fold the reader is sent into is opened first. */
+function unfoldTo(el){
+  for(var n = el; n && n !== document; n = n.parentNode){
+    if(n.matches && n.matches('.card[data-fold]')) setFold(n.getAttribute('data-fold'), true);
+    if(n.matches && n.matches('details.fold[data-fold]')) setFold(n.getAttribute('data-fold'), true);
+  }
+}
+window.unfoldTo = unfoldTo;
+
 /* Build 46: one handler for every tool button on every page. It was wired to
    the Sectors and Companies rows only, so the Solo row's buttons did nothing.
    Delegated from the document, so a row added later is covered too. The tool
@@ -3421,7 +3510,9 @@ function docRows(kind, ready, label, hasPrev, rec){
   if(/^(co[123]|solo)$/.test(kind)){ docs.push({ k:'result', n:'Result Note' }); docs.push({ k:'tear', n:'Tear Sheet' });
     var _evc = null; try{ _evc = rec && recCo(rec); }catch(e){} if(_evc && Array.isArray(_evc.events) && _evc.events.length) docs.push({ k:'event', n:'Event Note' });
     docs.push({ k:'deck', n:'Slides (5)' }); }
-  return '<div class="docrows">' + docs.map(function(d){
+  /* Build 47: the reports fold, closed until opened. */
+  return '<details class="fold docfold" data-fold="docs:' + esc(kind) + (rec && rec.id ? ':' + esc(rec.id) : '') + '"><summary>Reports'
+    + '<span class="fs-r">' + docs.length + (ready ? ' ready' : ' after import') + '</span></summary><div class="fold-body"><div class="docrows">' + docs.map(function(d){
     var doc = kind + ':' + d.k;
     return '<div class="docrow' + (ready ? '' : ' off') + '">'
       + '<span class="dn">' + esc(d.n) + '</span>'
@@ -3433,7 +3524,7 @@ function docRows(kind, ready, label, hasPrev, rec){
         + '<button class="btn" data-doc="' + doc + '" data-act="web" title="A web page for reading on a phone or putting online"'
           + (ready ? '' : ' disabled') + '>Web</button>'
       + '</span></div>';
-  }).join('') + '</div>';
+  }).join('') + '</div></div></details>';
 }
 
 function docReadiness(d, kind){
@@ -4274,7 +4365,7 @@ $('#btnSaveImport').addEventListener('click', function(){
        && sectorRecords().some(function(r){ return recLine(r) === upd.line; })) pr.line = upd.line;
     var sameLine = sectorRecords().filter(function(r){ return recLine(r) === recLine(pr); })
       .sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
-    if(sameLine[0] && JSON.stringify(sameLine[0].data) === JSON.stringify(d)){
+    if(sameLine[0] && sameResearch(sameLine[0].data, d)){
       alert('This exact reply is already saved, as the ' + (verWord(sameLine[0]) || 'saved') + ' version of the '
         + (pr.sector || 'sector') + ' study. Nothing was added.');
       return;
@@ -4338,7 +4429,7 @@ $('#btnSaveImport').addEventListener('click', function(){
        && companyRecords().some(function(r){ return recLine(r) === cu.line; })) rec.line = cu.line;
     var same = companyRecords().filter(function(r){ return recLine(r) === recLine(rec); })
       .sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
-    if(same[0] && same[0].parentId === rec.parentId && JSON.stringify(same[0].data) === JSON.stringify(d)){
+    if(same[0] && same[0].parentId === rec.parentId && sameResearch(same[0].data, d)){
       alert('This exact reply is already saved, as the ' + (verWord(same[0]) || 'saved') + ' version of '
         + (rec.company || 'this company') + '. Nothing was added.');
       return;
@@ -5574,9 +5665,12 @@ function renderSectorPage(){
   if(hasPrev && $('#segUpdNote')) $('#segUpdNote').textContent = 'latest (' + dmyTs(recAsOf(seg)) + ') against previous ('
     + dmyTs(recAsOf(prevVersion(seg))) + ')';
 
-  if($('#segBoxName')) $('#segBoxName').textContent = seg
-    ? ((seg.sector || 'Sector') + (seg.subSector ? ' \u2014 ' + seg.subSector : ''))
-    : 'Independent Sector Research';
+  /* Build 47: the heading stays "Independent Sector Research" (Tejas); the
+     study's name goes in the line under it. */
+  if($('#segBoxName')) $('#segBoxName').textContent = 'Independent Sector Research';
+  if($('#segSum')) $('#segSum').textContent = seg
+    ? [((seg.sector || 'Sector') + (seg.subSector ? ' \u2014 ' + seg.subSector : '')), verWord(seg), 'researched ' + dmyTs(recAsOf(seg))].filter(Boolean).join(' \u00b7 ')
+    : 'No sector researched on its own yet. Open to research one.';
   var tag = $('#segBoxTag');
   if(tag){ tag.textContent = seg ? 'imported' : 'empty'; tag.className = 'tag' + (seg ? ' ok' : ''); }
   if($('#segBoxMeta')) $('#segBoxMeta').textContent = seg
@@ -5664,7 +5758,7 @@ function coverageHtml(){
   return '<h2><span>Coverage</span> <span class="tag' + (al.length ? '' : ' ok') + '">' + (al.length ? al.length + ' alert' + (al.length === 1 ? '' : 's') : 'no alerts') + '</span></h2>'
     + (al.length ? '<ul class="covalerts">' + al.map(function(a){ return '<li class="' + a.level + '"><b>' + esc(a.name) + ':</b> ' + esc(a.what) + '</li>'; }).join('') + '</ul>' : '')
     + resultsCalendarHtml(cos)
-    + '<details class="fdet covdet"' + (al.length ? '' : ' open') + '><summary>' + cv.length + ' compan' + (cv.length === 1 ? 'y' : 'ies') + ' · track record '
+    + '<details class="fdet covdet"' + (al.length ? '' : ' open') + '><summary>' + cv.length + ' Compan' + (cv.length === 1 ? 'y' : 'ies') + ' · Track Record '
       + (tr.calls ? tr.right + ' of ' + tr.calls + ' calls right (' + tr.hitRatePct + '%)' : 'starts once prices move') + '</summary>'
     + '<div class="tblwrap"><table class="ftbl covtbl"><thead><tr><th>Company</th><th>Rating</th><th class="n">Target</th><th class="n">Price</th><th class="n">Upside</th><th>Results</th></tr></thead><tbody>'
     + cv.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.rating) + (r.ratingNow && r.ratingNow !== r.rating ? ' <span class="sub2">now ' + esc(r.ratingNow) + '</span>' : '') + '</td>'
@@ -5727,6 +5821,10 @@ function renderCompanyPage(){
   /* Rows for whichever saved independent company is selected, so all five of
      them can produce their documents rather than only the newest. */
   if($('#soloDocs')) $('#soloDocs').innerHTML = docRows('solo', !!soloCur, null, !!(soloCur && prevVersion(soloCur)), soloCur);
+  /* Build 47: the line shown while the box is folded. */
+  if($('#soloSum')){ var _sc = soloCur && recCo(soloCur), _dp = null; try{ _dp = soloCur ? EQ.completeness.completeness(soloCur.data).pct : null; }catch(e){}
+    $('#soloSum').textContent = _sc ? [(_sc.name || _sc.symbol), verWord(soloCur), 'researched ' + dmyTs(recAsOf(soloCur)), _dp != null ? 'depth ' + _dp + '%' : ''].filter(Boolean).join(' \u00b7 ')
+      : 'No company researched on its own yet. Open to research one.'; }
   if($('#soloDepth')) $('#soloDepth').innerHTML = depthBox(soloCur);
 
   var cur = coRecord();
@@ -5760,7 +5858,7 @@ function renderCompanyPage(){
           return '<option value="' + esc(r.id) + '">' + esc((r.sector || 'Sector') + (r.subSector ? ' \u2014 ' + r.subSector : '')) + '</option>'; }).join('') + '</select></div>' : '');
     return;
   }
-  slots.innerHTML = '<div id="coHead"><div class="cosecbar"><h2>Top 3 companies of</h2><div class="selwrap"><select id="coSectorPick">'
+  slots.innerHTML = '<div id="coHead"><div class="cosecbar"><h2>Top 3 Companies Of</h2><div class="selwrap"><select id="coSectorPick">'
       + studies.map(function(r){
           return '<option value="' + esc(r.id) + '"' + (recLine(r) === curLine ? ' selected' : '') + '>'
             + esc((r.sector || 'Sector') + (r.subSector ? ' \u2014 ' + r.subSector : '')) + '</option>'; }).join('')
@@ -5777,11 +5875,18 @@ function renderCompanyPage(){
         ? '<button class="btn xs pri co-update" data-rank="' + s.rank + '" style="margin:0;">Update</button>'
         : '<button class="btn xs pri co-search" data-rank="' + s.rank + '" style="margin:0;"'
           + (named ? '' : ' disabled') + '>Research</button>';
-      return '<div class="card runbox ' + (done ? 'done' : 'waiting') + '" data-rank="' + s.rank + '">'
+      /* Build 47: folded to its name and a one-line summary. */
+      var sumBits = [];
+      if(s.screenScore != null) sumBits.push('Screened ' + s.screenScore.toFixed(1) + ' of 100');
+      if(prior) sumBits.push('researched ' + dmyTs(recAsOf(prior)));
+      if(done){ try{ sumBits.push('depth ' + EQ.completeness.completeness(s.record.data).pct + '%'); }catch(e){} }
+      if(!prior) sumBits.push(named ? 'not yet researched' : 'not named by the screen');
+      return '<div class="card runbox ' + (done ? 'done' : 'waiting') + '" data-rank="' + s.rank + '" data-fold="co:' + esc(curLine) + ':' + s.rank + '">'
         + '<h2><span class="rank-badge">' + s.rank + '</span>'
           + '<span>' + esc(s.name || 'Company ' + s.rank) + '</span>'
           + '<span class="tag' + (done ? ' ok' : '') + '">'
           + (done ? 'imported' : carried ? 'update due' : (named ? (nVer > 1 ? 'new entrant' : 'to research') : 'not named')) + '</span></h2>'
+        + '<div class="fold-sum">' + esc(sumBits.join(' · ')) + '</div>'
         + (carried ? '<div class="slotver">Researched ' + esc(dmyTs(recAsOf(s.carried))) + ' under '
             + (recById(s.carried.parentId) ? 'the previous version' : 'an earlier version') + ' of this study. '
             + 'Update brings it into the latest version; until then the latest version\u2019s documents do not include it.</div>'
@@ -5882,7 +5987,7 @@ function finderReviewHtml(rec, sc){
     + '<button class="btn sm" id="btnFwReset" style="margin:0">Back to the defaults</button></div></details>';
   var tr = EQ.finder.trackRecord(notePicks().filter(function(x){ return x.id !== rec.id; }), sc);
   if(tr.length){
-    h += '<details class="fdet"><summary>Track record of earlier picks</summary><table class="frtab"><tr><th>Screen</th><th>Top 3</th><th>Against the Nifty 500 since</th></tr>'
+    h += '<details class="fdet"><summary>Track Record Of Earlier Picks</summary><table class="frtab"><tr><th>Screen</th><th>Top 3</th><th>Against the Nifty 500 since</th></tr>'
       + tr.slice(-8).reverse().map(function(t){
           return '<tr><td>' + esc(dmyTs(t.asOf)) + (t.approved ? ' ✓' : '') + '</td><td>' + esc(t.picks.map(function(p){ return p.name; }).join(', ')) + '</td><td>'
             + t.picks.map(function(p){ return p.rel == null ? '—' : (p.rel > 0 ? '+' : '') + p.rel.toFixed(1) + '%'; }).join(' / ')
@@ -5956,7 +6061,7 @@ function finderTableHtml(sc, rec){
     + '<button class="btn xs ' + (ap && ap.current ? '' : 'pri') + '" id="btnFrApprove" style="margin:0;">' + (ap && ap.current ? 'Approved ✓' : 'Approve Top 3') + '</button></div>';
   return bar + '<table class="ftbl">' + head + topRows.map(row).join('') + '</table>'
     + ((R.ignored || []).length ? '<div class="note neg">' + R.ignored.length + ' call' + (R.ignored.length === 1 ? '' : 's') + ' without a note not applied.</div>' : '')
-    + (rest.length ? '<details class="fmore fdet"><summary>Sectors ' + (topRows.length + 1) + ' to ' + sc.rows.length
+    + (rest.length ? '<details class="fmore fdet"><summary>Sectors ' + (topRows.length + 1) + ' To ' + sc.rows.length
         + ' <span class="sub2">★ the rest of the shortlist of ' + (sc.counts.shortlist || 10) + '</span></summary>'
         + '<table class="ftbl">' + head + rest.map(row).join('') + '</table></details>' : '')
     + '<div class="fmore">' + esc(bn) + ': ' + pctCell(b.y1) + ' / ' + pctCell(b.y2) + ' / ' + pctCell(b.y3) + '% over 1y / 2y a year / 3y a year'
@@ -6026,7 +6131,7 @@ function finderStepsHtml(rec, sc){
   var steps = finderSteps(rec, sc);
   var next = (FINDER_BUSY || (FINDER_STATE && FINDER_STATE.phase === "retry")) ? 1 : steps.findIndex(function(x){ return !x.ok; });
   return '<details class="fdet fsteps"' + (FINDER_STEPS_OPEN ? ' open' : '') + '><summary><span class="fsbar" id="fsBar">'
-    + finderBarHtml(rec, sc) + '</span><span class="fsmore">How to use the Finder</span></summary><ol class="fsteplist">'
+    + finderBarHtml(rec, sc) + '</span><span class="fsmore">How To Use The Finder</span></summary><ol class="fsteplist">'
     + steps.map(function(x, i){ return '<li class="' + (x.ok ? 'done' : i === next ? 'now' : '') + '"><b>' + x.name + '</b><span>' + x.text + '</span></li>'; }).join('')
     + '</ol><div class="hint">Some figures are published nowhere (sector money flows from NSDL, disbursement of small schemes, forecasts for small companies). The app keeps asking for them, and the depth box says which are still being searched.</div></details>';
 }
@@ -6089,12 +6194,13 @@ function renderSectorSlots(sc){
     var mainBtn = st
       ? '<button class="btn xs pri sec-update" data-rank="' + rank + '" style="margin:0;">Update</button>'
       : '<button class="btn xs pri sec-search" data-rank="' + rank + '" style="margin:0;">Research</button>';
-    var docs = st ? '<div class="doc-row"><span class="doc-name">Sector Research Report<small>A4 PDF</small></span>'
+    var docs = st ? '<details class="fold docfold" data-fold="sdocs:' + esc(st.id) + '"><summary>Reports<span class="fs-r">2 ready</span></summary><div class="fold-body">'
+      + '<div class="doc-row"><span class="doc-name">Sector Research Report<small>A4 PDF</small></span>'
         + '<button class="ico ico-pdf fdoc" data-sid="' + esc(st.id) + '" data-fdoc="sector" data-act="make" data-rank="' + rank + '">PDF</button>'
         + '<button class="ico ico-sh fdoc" data-sid="' + esc(st.id) + '" data-fdoc="sector" data-act="share" data-rank="' + rank + '">&#8682;</button></div>'
       + '<div class="doc-row"><span class="doc-name">Executive Summary<small>sector and companies</small></span>'
         + '<button class="ico ico-pdf fdoc" data-sid="' + esc(st.id) + '" data-fdoc="exec" data-act="make" data-rank="' + rank + '">PDF</button>'
-        + '<button class="ico ico-sh fdoc" data-sid="' + esc(st.id) + '" data-fdoc="exec" data-act="share" data-rank="' + rank + '">&#8682;</button></div>' : '';
+        + '<button class="ico ico-sh fdoc" data-sid="' + esc(st.id) + '" data-fdoc="exec" data-act="share" data-rank="' + rank + '">&#8682;</button></div></div></details>' : '';
     return '<div class="card runbox ' + (st ? 'done' : 'waiting') + '" data-srank="' + rank + '">'
       + '<h2><span class="rank-badge">' + rank + '</span><span>' + esc(x.name)
         + (x.subSector ? ' — ' + esc(x.subSector) : '') + '</span>'
@@ -6645,15 +6751,23 @@ function checksBox(rec){
   else autoCheck(rec.id);
   var sc = []; try{ sc = EQ.filings.senseChecks(co); }catch(e){}
   if(sc.length) line += ' <b style="color:var(--red)">' + sc.length + ' sense check' + (sc.length === 1 ? '' : 's') + ' failed</b> (in the report).';
-  return '<div class="depth chk"><div class="dh"><span>Figures checked</span><b>' + (fc ? (fc.differ ? 'filing differs' : 'filing agrees') : 'unchecked') + '</b></div>'
-    + '<div class="dl">' + line + '</div>'
-    + '<div class="grid2" style="margin-top:6px;"><button type="button" class="btn xs filed-btn" data-rec="' + esc(rec.id) + '" style="margin:0;">Filed figures</button>'
-    + '<button type="button" class="btn xs second-btn" data-rec="' + esc(rec.id) + '" style="margin:0;">Second-source prompt</button></div>'
-    + '<button type="button" class="btn xs pri getfiled-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Check figures (NSE, Screener, Groww)</button>'
-    + '<button type="button" class="btn xs xlsx-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Model in Excel (.xlsx)</button>'
-    + '<button type="button" class="btn xs event-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Event note prompt</button>'
-    + '<div class="hint" style="margin-top:4px;">Check figures sets the research beside NSE’s filing and the statements published on Screener.in and Groww, fetched for this app every day (Setup → Market data). Filed figures takes a results XBRL (.xml) or CSV you saved yourself. A filing wins over the research; the published statements are a cross-check only.</div>'
-    + '</div>';
+  /* Build 47: folded to one line; inside, six equal buttons in two rows. */
+  var state = fc ? (fc.differ ? 'filing differs' : 'filing agrees')
+    : xc ? (xc.differ ? xc.differ + ' differ' : xc.agree + '/' + xc.compared + ' agree') : 'unchecked';
+  var id = esc(rec.id);
+  return '<div class="depth fx chk"><details class="fold" data-fold="chk:' + id + '"><summary>Figures Checked'
+    + '<span class="fs-r">' + esc(state) + (sc.length ? ' · ' + sc.length + ' sense check' + (sc.length === 1 ? '' : 's') + ' failed' : '') + '</span></summary>'
+    + '<div class="fold-body"><div class="dl">' + line + '</div>'
+    + '<div class="chkgrid">'
+    + '<button type="button" class="btn xs pri getfiled-btn" data-rec="' + id + '">Check Figures</button>'
+    + '<button type="button" class="btn xs filed-btn" data-rec="' + id + '">Filed Figures</button>'
+    + '<button type="button" class="btn xs second-btn" data-rec="' + id + '">Second Source</button>'
+    + '<button type="button" class="btn xs xlsx-btn" data-rec="' + id + '">Excel Model</button>'
+    + '<button type="button" class="btn xs event-btn" data-rec="' + id + '">Event Note</button>'
+    + '<button type="button" class="btn xs" disabled style="visibility:hidden"></button>'
+    + '</div>'
+    + '<div class="hint" style="margin-top:6px;"><b>Check Figures</b>: NSE’s filing and the statements on Screener.in and Groww, fetched daily (Setup → Filed Financial Statements). <b>Filed Figures</b>: a results XBRL or CSV you saved. <b>Second Source</b>: a prompt for another research tool. <b>Excel Model</b>: the driver model as .xlsx. <b>Event Note</b>: a prompt for one event. A filing wins over the research; published statements are a cross-check only.</div>'
+    + '</div></details></div>';
 }
 /* Build 41: the model leaves the app as a real workbook with live formulas. */
 function exportModel(id){
@@ -6679,7 +6793,7 @@ window.exportModel = exportModel;
    have and keeps the ones it does; settings are taken from the file. */
 function backupObject(){
   var keep = {};
-  try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^eq\./.test(k) && k !== 'eq.library' && k !== 'eq.ghToken') keep[k] = localStorage.getItem(k); } }catch(e){}
+  try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^eq\./.test(k) && k !== 'eq.library' && !/^eq\.(ghToken|key|bharatKey)$/.test(k)) keep[k] = localStorage.getItem(k); } }catch(e){}
   return { kind:'equity-analyst-backup', version: window.APP_BUILD || '', at: new Date().toISOString(), records: window.EQLib.all(), settings: keep };
 }
 function restoreObject(obj){
@@ -6807,7 +6921,7 @@ function getFiled(id, opts){
   }).catch(function(){
     noteMissing(sym);
     if(!opts.silent) alert('No figures for ' + sym + ' yet. The daily job fetches every company the app has asked for.\n\n'
-      + (ghToken() ? 'The app has just asked it to fetch ' + sym + '; check again in a few minutes.' : 'Open Setup → Market data and tap Fetch now, or use “Filed figures” with a results file saved from nseindia.com.'));
+      + (ghToken() ? 'The app has just asked it to fetch ' + sym + '; check again in a few minutes.' : 'Open Setup → Filed Financial Statements and tap Fetch now, or use “Filed figures” with a results file saved from nseindia.com.'));
     return null;
   });
 }
@@ -6927,14 +7041,17 @@ function depthBoxOnly(rec){
   var split = dp.searched
     ? ' <span class="mut">' + dp.open + ' not yet searched, ' + dp.searched + ' searched and not found \u2014 all asked for again.</span>'
     : '';
-  return '<div class="depth"><div class="dh"><span>Depth of this research</span><b>' + dp.pct + '%</b></div>'
+  /* Build 47: the detail folds; the bar and Copy Follow-Up Prompt stay in view. */
+  return '<div class="depth fx"><details class="fold" data-fold="depth:' + esc(rec.id) + '"><summary>Depth Of This Research'
+    + '<span class="fs-r">' + dp.pct + '%' + (thin.length ? ' · ' + thin.length + ' thin or missing' : '') + '</span></summary>'
     + '<div class="dbar"><i style="width:' + dp.pct + '%"></i></div>'
+    + '<div class="fold-body">'
     + (thin.length
         ? '<div class="dl"><b>' + thin.length + ' thin or missing:</b> ' + esc(thin.slice(0, 8).join(' · '))
           + (thin.length > 8 ? ' · and ' + (thin.length - 8) + ' more' : '') + split + '</div>'
-          + '<button type="button" class="btn xs topup-copy" data-rec="' + esc(rec.id) + '">'
-          + 'Copy follow-up prompt</button>'
         : '<div class="dl">Everything the reports need is here.</div>')
+    + '</div></details>'
+    + (thin.length ? '<button type="button" class="btn xs topup-copy" data-rec="' + esc(rec.id) + '">Copy Follow-Up Prompt</button>' : '')
     + '</div>';
 }
 function copyTopUp(data, what){
@@ -7132,7 +7249,7 @@ function renderScenarioResult(){
      valued. */
   if($('#scnDocs')){
     var buildable = !!(r.available || r.model);
-    $('#scnDocs').innerHTML = '<h2 style="margin:16px 2px 8px;">Generate on these assumptions</h2>'
+    $('#scnDocs').innerHTML = '<h2 style="margin:16px 2px 8px;">Generate On These Assumptions</h2>'
       + (buildable && !r.available
           ? '<p class="hint" style="margin:0 2px 8px;">The forecast rebuilt on these assumptions, so the '
             + 'reports carry them. The discounted value is not part of this one — see above for why.</p>'

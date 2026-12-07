@@ -17,6 +17,8 @@ p.on('pageerror', (e) => errs.push(e.message.split('\n')[0]));
 p.on('dialog', async (d) => { alerts.push(d.message()); await d.accept(); });
 await p.route('**/api.upstox.com/**', (r) => r.abort('failed'));
 await p.route('**/assets.upstox.com/**', (r) => r.abort('failed'));
+/* Since build 46 the box checks itself against data/filings; this suite is about the unchecked state. */
+await p.route('**/data/filings/**', (r) => r.fulfill({ status: 404, body: '' }));
 await p.goto('http://127.0.0.1:8848/index.html');
 await p.waitForTimeout(1500);
 await p.waitForFunction(() => window.EQ && window.EQ.filings && window.EQLib);
@@ -30,7 +32,7 @@ await p.click('#btnSaveImport'); await p.waitForTimeout(1500);
 
 const box = () => p.evaluate(() => { const el = document.querySelector('#tab-solo .depth.chk'); return el ? el.innerText.replace(/\s+/g, ' ') : ''; });
 let t = await box();
-ok('the company box shows "Figures checked", not yet checked, with both buttons', /Figures checked/.test(t) && /Not yet checked against/.test(t) && /Filed figures/.test(t) && /Second-source prompt/.test(t), t.slice(0, 160));
+ok('the company box shows "Figures checked", not yet checked, with both buttons', /Figures checked/i.test(t) && /Not yet checked against/.test(t) && /Filed Figures/.test(t) && /Second Source/.test(t), t.slice(0, 160));
 
 console.log('\nFiled figures');
 const id = await p.evaluate(() => { const r = window.EQLib.all().filter((x) => /^C\|/.test(recLine(x))).slice(-1)[0]; return r && r.id; });

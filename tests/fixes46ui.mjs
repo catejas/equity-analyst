@@ -66,7 +66,7 @@ await p.fill('#importText', JSON.stringify(BEL));
 await p.click('#btnDoImport'); await p.waitForTimeout(400);
 await p.click('#btnSaveImport'); await p.waitForTimeout(4500);
 const box = await p.evaluate(() => document.getElementById('tab-solo').innerText);
-ok('the box reports the published statements, and BEL’s zero borrowings', /Published statements \(Screener\.in, Groww\)/.test(box) && /research differs on 1/.test(box) && /Check figures \(NSE, Screener, Groww\)/.test(box), (box.match(/Published statements[^\n]{0,120}/) || [''])[0]);
+ok('the box reports the published statements, and BEL’s zero borrowings', /Published statements \(Screener\.in, Groww\)/.test(box) && /research differs on 1/.test(box) && /Check Figures/.test(box), (box.match(/Published statements[^\n]{0,120}/) || [''])[0]);
 const stored = await p.evaluate(() => { const r = window.EQLib.all().find((x) => x.data && x.data.companies && x.data.companies[0].symbol === 'BEL'); return r && r.data.companies[0].crossCheck; });
 ok('kept with the research; the research figures are not changed', stored && stored.differ === 1 && stored.rows.find((r) => r.field === 'totalDebt').research === 0);
 

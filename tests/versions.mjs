@@ -113,7 +113,7 @@ ok('  the save says which slots carry research and which are new',
 await tab('company'); await p.waitForTimeout(250);
 let s2 = await slots();
 ok('the Company page now shows version 2’s Top 3: SBI, Bank of India, Canara',
-  /State Bank/.test(s2[0].text) && /Bank of India/.test(s2[1].text) && /Canara/.test(s2[2].text), s2.map((x) => x.text).join(' | '));
+  /State Bank/.test(s2[0].text) && /Bank of India/i.test(s2[1].text) && /Canara/.test(s2[2].text), s2.map((x) => x.text).join(' | '));
 ok('  its heading says it is the latest version', /latest version/.test(await heading()), await heading());
 const sbi2 = s2.find((x) => /State Bank/.test(x.text));
 ok('  SBI, researched under version 1, offers Update', sbi2.update && !sbi2.research && /update due/.test(sbi2.text), sbi2.text);

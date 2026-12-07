@@ -26,7 +26,30 @@ behave and it is not a fault.
 
 ## Current build
 
-`07-12-2026.46` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`07-12-2026.47` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 47: **a cleaner Companies, Solo and Setup.** Tejas, 07-12-2026, with
+four annotated screenshots.
+- **Folding, default closed:** Independent Company Research and Independent
+  Sector Research (Solo), every Top 3 company box (Companies and Solo), and
+  inside every box the Reports list, Depth Of This Research and Figures
+  Checked. A folded box shows its heading and one line (company, version,
+  date, depth). Copy Follow-Up Prompt stays in view. What the reader opens
+  stays open through redraws until the app is closed. Reports fold on the
+  Sectors page too (Top 3 sector boxes, the Finder's Sector Screen, the
+  Independent Sector Research study).
+- **Figures Checked:** five equal buttons, three to a row (Check Figures,
+  Filed Figures, Second Source, Excel Model, Event Note).
+- **Solo:** the sector box keeps the heading "Independent Sector Research";
+  the study's name moves to the line under it.
+- **Setup**, in his order and words: Filed Financial Statements, Market Price
+  Historical Data, Company And ISIN Library, Data And Privacy (Back Up And
+  Restore merged in, with Erase), API Key, How To Install Application.
+  Backups now leave out every key (Anthropic, BharatStock, GitHub). The
+  footer's IPO-era wording replaced.
+- **Title Case on every heading:** headings, fold lines and document names
+  are capitalised word by word by the stylesheet, so a new one cannot slip;
+  the wording fixed at source too.
 
 Build 46: **three fixes, the approved footnote, and figures cross-checked against
 published statements every day.** From Tejas, 07-12-2026.

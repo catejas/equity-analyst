@@ -98,7 +98,7 @@ const after = await ev(() => ({
 }));
 ok('it is saved as a screen, not as a sector study', after.recs === 1 && after.asStudy === 0 && after.tag === 'screened');
 ok('the ranking lists all 41 sectors', after.rows === 41 + 2, after.rows);
-ok('three Top 3 Sector boxes, Banking first', after.slots.length === 3 && /^1 Banking — Public sector banks to research/.test(after.slots[0]), after.slots[0]);
+ok('three Top 3 Sector boxes, Banking first', after.slots.length === 3 && /^1 Banking — Public sector banks to research/i.test(after.slots[0]), after.slots[0]);
 ok('the Sector Screen PDF row appears', after.docs);
 
 console.log('\nThe app checks the returns itself');
@@ -138,7 +138,7 @@ const co = await ev(() => ({
   study: segRecord() && segRecord().id,
 }));
 ok('Top 3 companies → opens the Company page', co.tab);
-ok('which says whose Top 3 it is, with a picker of researched sectors', /Top 3 companies of/.test(co.bar) && /Banking/.test(co.bar) && co.pick === co.study, co.bar.replace(/\s+/g, ' '));
+ok('which says whose Top 3 it is, with a picker of researched sectors', /Top 3 companies of/i.test(co.bar) && /Banking/.test(co.bar) && co.pick === co.study, co.bar.replace(/\s+/g, ' '));
 await ev(() => { const nb = document.querySelector('nav button[data-tab="sector"]'); nb.click(); }); await sleep(300);
 await ev(() => document.querySelector('#secBoxes .fdoc[data-fdoc="sector"][data-act="make"]').click()); await sleep(1500);
 const prev = await ev(() => ({ open: document.body.classList.contains('previewing'), title: (document.querySelector('#preview .pvtitle, #preview .pvname') || {}).textContent || '' }));
