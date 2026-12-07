@@ -58,7 +58,7 @@ const P = { meta: { sector: d.run.sector }, report: b.report, warnings: b.warnin
 const full = txt(sb.window.EQDocs.buildCompany(P, 'en'));
 ok('the company report: comparability under the peers, and the inputs section', /Comparability:/.test(full) && /Inputs and Their Prices/i.test(full) && /Electronic components/.test(full));
 const evn = txt(sb.window.EQDocs.buildEventNote(P, 'en'));
-ok('the event note: what happened, what it changes, sources, the footnote', /Event Note/.test(evn) && /TEST order of ₹2,000 crore/.test(evn) && /What It Changes/i.test(evn) && /\+4\.0%|\+4%/.test(evn) && /academic and private circulation/.test(evn) && !/\bNaN\b|\bundefined\b/.test(evn), evn.slice(0, 160));
+ok('the event note: what happened, what it changes, sources, the footnote', /Event Note/.test(evn) && /TEST order of ₹2,000 crore/.test(evn) && /What It Changes/i.test(evn) && /\+4\.0%|\+4%/.test(evn) && /academic study and private circulation/.test(evn) && !/\bNaN\b|\bundefined\b/.test(evn), evn.slice(0, 160));
 const deck = sb.window.EQDocs.buildDeck(P, 'en');
 ok('five slides, landscape for print', (deck.match(/<section class="sl/g) || []).length === 5 && /size:A4 landscape/.test(deck) && !/\bNaN\b|\bundefined\b/.test(txt(deck)));
 const web = sb.window.EQDocs.buildCompany(Object.assign({}, P, { reader: true }), 'en');

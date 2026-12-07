@@ -36,13 +36,15 @@ await p.fill('#importText', JSON.stringify(BEL));
 await p.click('#btnDoImport'); await p.waitForTimeout(400);
 await p.click('#btnSaveImport'); await p.waitForTimeout(1500);
 const box = await p.evaluate(() => (document.querySelector('#tab-solo .depth.chk') || {}).innerText || '');
-ok('its box has no declarations form', !/Disclosures for BEL/.test(box) && /Get filed figures from NSE/.test(box), box.replace(/\s+/g, ' ').slice(0, 200));
+ok('its box has no declarations form', !/Disclosures for BEL/.test(box) && /Check figures \(NSE, Screener, Groww\)/.test(box), box.replace(/\s+/g, ' ').slice(0, 200));
 ok('the coverage card has no SEBI dealing-window alert', await p.evaluate(() => !/SEBI Reg\. 16|No dealing in it/.test((document.getElementById('coverageBox') || document.body).innerText)));
 
 console.log('\nFiled figures from NSE');
 await p.click('#tab-solo .getfiled-btn'); await p.waitForTimeout(1200);
 const np = await p.evaluate(() => { const r = window.EQLib.all().filter((x) => /^C\|/.test(recLine(x))).slice(-1)[0]; return r.data.companies[0].financials.annual.find((y) => y.period === 'FY26').netProfit; });
-ok('read from data/filings, reconciled, and the filing wins', np === 6400 && alerts.some((a) => /Filed results from NSE \(fetched 06-12-2026/.test(a) && /1 differ/.test(a)), alerts.slice(-1)[0]);
+/* Since build 46 the box checks itself when it appears, so the filing may
+   already have been applied before the button is pressed. */
+ok('read from data/filings, reconciled, and the filing wins', np === 6400 && alerts.some((a) => /NSE filing \(fetched 06-12-2026/.test(a)), alerts.slice(-1)[0]);
 
 ok('no page errors', errs.length === 0, errs.join(' | '));
 await b.close();

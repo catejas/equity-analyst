@@ -437,3 +437,76 @@ export function senseChecks(c, { lender = false } = {}) {
   }
   return out;
 }
+
+/* ===================== Build 46: published statements as a cross-check =====================
+ * The filings job (tools/fetch-filings.mjs) saves Screener.in's and Groww's
+ * published statements beside NSE's filing. Those are aggregators: they are
+ * set beside the research, never written over it. A figure is:
+ *   - agrees:          the research is within CROSS_TOL of every source;
+ *   - research differs: the sources agree with each other and the research is
+ *                       outside them (the one to look at);
+ *   - sources differ:  the sources disagree among themselves (a basis or a
+ *                       restatement; the research is not judged on it);
+ * Money is in crore in the sources and converted to the research's unit. */
+export const CROSS_TOL = 2;
+const CROSS_FIELDS = [
+  ['revenue', 'Revenue from operations', ['screener:revenue']],
+  ['totalIncome', 'Total income', ['groww:totalIncome']],
+  ['ebitda', 'EBITDA (operating profit)', ['screener:ebitda']],
+  ['profitBeforeTax', 'Profit before tax', ['screener:profitBeforeTax']],
+  ['netProfit', 'Net profit', ['screener:netProfit', 'groww:netProfit']],
+  ['epsDiluted', 'EPS (₹)', ['screener:epsDiluted']],
+  ['shareholdersEquity', 'Shareholders’ equity', ['screener:shareholdersEquity', 'groww:shareholdersEquity']],
+  ['totalAssets', 'Total assets', ['screener:totalAssets']],
+  ['totalDebt', 'Borrowings', ['screener:totalDebt']],
+  ['cashFromOperations', 'Cash from operations', ['screener:cashFromOperations']],
+];
+export const SOURCE_NAMES = { screener: 'Screener.in', groww: 'Groww', nse: 'NSE filing' };
+
+export function crossSources(payloadOrCompany, file, { index = 0, now = new Date() } = {}) {
+  const payload = payloadOrCompany?.companies ? payloadOrCompany : null;
+  const c = payload ? payload.companies[index] : payloadOrCompany;
+  if (!c || !file || !file.sources) return null;
+  const toUnit = 1e7 / (payload ? divisorOf(payload) : 1e7);
+  const basis = /standalone/i.test(S(payload?.run?.reporting?.basis) + ' ' + S(c?.financials?.basis)) ? 'standalone' : 'consolidated';
+  const src = {};
+  if (file.sources.screener) src.screener = { rows: arr(file.sources.screener.annual), basis: file.sources.screener.basis, url: file.sources.screener.url };
+  if (file.sources.groww) {
+    const g = file.sources.groww.bases || {};
+    const b = g[basis] ? basis : Object.keys(g)[0];
+    if (b) src.groww = { rows: arr(g[b]), basis: b, url: file.sources.groww.url };
+  }
+  const names = Object.keys(src);
+  if (!names.length) return null;
+  const periods = [...new Set(names.flatMap((k) => src[k].rows.map((r) => r.period)))].filter((p) => findRow(c, p)).sort().reverse().slice(0, 3);
+  const rows = [];
+  for (const p of periods) {
+    const ai = findRow(c, p);
+    for (const [field, name, from] of CROSS_FIELDS) {
+      const perShare = field === 'epsDiluted';
+      let research = ai ? ai[field] : null;
+      if (field === 'totalIncome' && ai && isNum(ai.revenue)) research = ai.revenue + (isNum(ai.otherIncome) ? ai.otherIncome : 0);
+      if (field === 'epsDiluted' && ai && !isNum(research) && isNum(ai.epsBasic)) research = ai.epsBasic;
+      const vals = {};
+      for (const f of from) {
+        const [k, key] = f.split(':'); const r = src[k] && src[k].rows.find((x) => x.period === p);
+        if (r && isNum(r[key])) vals[k] = r2(perShare ? r[key] : r[key] * toUnit);
+      }
+      const vs = Object.values(vals);
+      if (!vs.length) continue;
+      const sorted = vs.slice().sort((a, b) => a - b), mid = sorted[Math.floor(sorted.length / 2)];
+      const spread = vs.length > 1 ? Math.max(...vs.map((v) => Math.abs(diffPct(v, mid) || 0))) : 0;
+      const d = isNum(research) ? diffPct(research, mid) : null;
+      const status = !isNum(research) ? 'missing'
+        : spread > CROSS_TOL ? 'sources differ'
+        : Math.abs(d) <= CROSS_TOL ? 'agrees' : 'research differs';
+      rows.push({ period: p, field, name, research: isNum(research) ? research : null, sources: vals, diffPct: d, spread: r2(spread), status });
+    }
+  }
+  const judged = rows.filter((r) => r.status === 'agrees' || r.status === 'research differs');
+  return { at: now.toISOString(), fetchedAt: file.updatedAt || null, basis,
+    sources: names.map((k) => ({ key: k, name: SOURCE_NAMES[k], basis: src[k].basis, url: src[k].url })),
+    rows, compared: judged.length, agree: judged.filter((r) => r.status === 'agrees').length,
+    differ: judged.filter((r) => r.status === 'research differs').length,
+    sourcesDiffer: rows.filter((r) => r.status === 'sources differ').length, missing: rows.filter((r) => r.status === 'missing').length };
+}

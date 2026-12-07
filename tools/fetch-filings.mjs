@@ -29,13 +29,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseXbrl } from '../src/core/filings.js';
+import { UA as SOURCES_UA, politeClient, fetchCompany } from './sources.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'data', 'filings');
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+/* Build 46: the job says who it is; it does not pose as a browser. */
+const UA = SOURCES_UA;
 const PAUSE_MS = Number(process.env.FILINGS_PAUSE_MS || 1200);
-const MAX_SYMBOLS = Number(process.env.FILINGS_MAX || 600);
-const MAX_AGE_DAYS = Number(process.env.FILINGS_MAX_AGE_DAYS || 20);
+const MAX_SYMBOLS = Number(process.env.FILINGS_MAX || 200);
+const MAX_AGE_DAYS = Number(process.env.FILINGS_MAX_AGE_DAYS || 7);
 const MAX_FILES = 12;
 
 export const NSE_LISTINGS = [
@@ -122,35 +124,67 @@ export async function fetchSymbol(symbol, { session, previous = null, pause = PA
     files: files.map((f) => ({ url: f.url, consolidated: f.consolidated, rows: f.rows })), errors: errors.slice(0, 10) };
 }
 
-async function nifty500(session) {
-  try {
-    const r = await fetch('https://archives.nseindia.com/content/indices/ind_nifty500list.csv', timed({ headers: { 'User-Agent': UA } }));
-    const t = await r.text();
-    return t.split(/\r?\n/).slice(1).map((l) => (l.split(',')[2] || '').trim()).filter(Boolean);
-  } catch { return []; }
+/* Build 46: every source, every day.
+ *
+ * Symbols: the ones asked for (the app's "Fetch now" sends every company it
+ * holds), which are then added to watch.txt so they stay fresh; watch.txt;
+ * and every company already in data/filings. Each run refreshes those whose
+ * file is more than MAX_AGE_DAYS old, oldest first, up to MAX_SYMBOLS.
+ *
+ * Per company: NSE's filings (an exchange filing, which the app lets win)
+ * until NSE has failed three times this run; then Screener.in and Groww as
+ * independent cross-checks (tools/sources.mjs). */
+function namesBook() {
+  try { return Object.fromEntries(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'nse-instruments.json'), 'utf8')).names); } catch { return {}; }
 }
+const clean = (s) => String(s || '').toUpperCase().replace(/\.(NS|BO)$/, '').replace(/[^A-Z0-9&_-]/g, '');
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const argv = process.argv.slice(2).map((s) => s.toUpperCase());
+  const asked = process.argv.slice(2).concat(String(process.env.SYMBOLS || '').split(/[\s,]+/)).map(clean).filter(Boolean);
   const watchFile = path.join(OUT, 'watch.txt');
-  const watch = fs.existsSync(watchFile) ? fs.readFileSync(watchFile, 'utf8').split(/\r?\n/).map((s) => s.trim().toUpperCase()).filter((s) => s && !s.startsWith('#')) : [];
-  const session = await nseSession();
-  const list = argv.length ? argv : [...new Set([...watch, ...(await nifty500(session))])].slice(0, MAX_SYMBOLS);
-  const status = { at: new Date().toISOString(), tried: 0, written: 0, failed: [] };
-  for (const sym of list) {
-    const file = path.join(OUT, sym.replace(/[^A-Z0-9&_-]/g, '') + '.json');
-    let prev = null; try { prev = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
-    if (!argv.length && prev && (Date.now() - Date.parse(prev.updatedAt)) < MAX_AGE_DAYS * 864e5 && !watch.includes(sym)) continue;
+  const watchText = fs.existsSync(watchFile) ? fs.readFileSync(watchFile, 'utf8') : '';
+  const watch = watchText.split(/\r?\n/).map((x) => x.trim()).filter((x) => x && !x.startsWith('#')).map(clean);
+  const newOnes = asked.filter((x) => !watch.includes(x));
+  if (newOnes.length) fs.writeFileSync(watchFile, watchText.replace(/\s*$/, '\n') + newOnes.join('\n') + '\n');
+  const held = fs.readdirSync(OUT).filter((f) => /^[A-Z0-9&_-]+\.json$/.test(f)).map((f) => f.slice(0, -5));
+  const ageOf = (sym) => { try { return Date.now() - Date.parse(JSON.parse(fs.readFileSync(path.join(OUT, sym + '.json'), 'utf8')).updatedAt); } catch { return Infinity; } };
+  const universe = [...new Set([...asked, ...watch, ...held])];
+  const due = universe.filter((x) => asked.includes(x) || ageOf(x) > MAX_AGE_DAYS * 864e5)
+    .sort((a, b) => (asked.includes(b) - asked.includes(a)) || (ageOf(b) - ageOf(a))).slice(0, MAX_SYMBOLS);
+  console.log(`${universe.length} companies known, ${due.length} due: ${due.slice(0, 20).join(' ')}${due.length > 20 ? ' …' : ''}`);
+
+  const names = namesBook();
+  const client = politeClient({ log: console.log, pauseMs: Number(process.env.FILINGS_PAUSE_MS || 1500) });
+  let session = null, nseFails = 0;
+  const status = { at: new Date().toISOString(), tried: 0, written: 0, failed: [], sources: { nse: { ok: 0, failed: 0 }, screener: { ok: 0, failed: 0 }, groww: { ok: 0, failed: 0 } } };
+  for (const sym of due) {
     status.tried++;
-    try {
-      const out = await fetchSymbol(sym, { session, previous: prev, log: console.log });
-      if (out.rows.length) { fs.writeFileSync(file, JSON.stringify(out)); status.written++; console.log(`${sym}: ${out.rows.length} period(s) saved`); }
-      else { status.failed.push(sym + ': ' + (out.errors[0] || 'no XBRL found')); console.log(`${sym}: nothing saved — ${out.errors.slice(0, 3).join(' | ') || 'no XBRL found'}`); }
-    } catch (e) { status.failed.push(sym + ': ' + (e.message || e)); }
+    const file = path.join(OUT, sym + '.json');
+    let prev = null; try { prev = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+    const out = { symbol: sym, name: names[sym] || prev?.name || null, unit: 'crore', updatedAt: new Date().toISOString(),
+      rows: prev?.rows || [], files: prev?.files || [], sources: {}, errors: [] };
+    /* NSE: an exchange filing, when NSE answers. */
+    if (nseFails < 3) {
+      try {
+        session = session || await nseSession();
+        const n = await fetchSymbol(sym, { session, previous: prev, log: console.log });
+        if (n.rows.length) { out.rows = n.rows; out.files = n.files; out.source = 'NSE'; status.sources.nse.ok++; nseFails = 0; }
+        else { nseFails++; status.sources.nse.failed++; out.errors.push('NSE: ' + (n.errors[0] || 'no XBRL found')); }
+      } catch (e) { nseFails++; status.sources.nse.failed++; out.errors.push('NSE: ' + (e.message || e)); }
+      if (nseFails >= 3) console.log('NSE has not answered three times running; not asked again this run.');
+    } else out.errors.push('NSE: not asked this run (it was not answering)');
+    /* The published statements, for the cross-check. */
+    const c = await fetchCompany(sym, { client, name: out.name, log: console.log });
+    out.sources = c.sources; out.errors.push(...c.errors);
+    out.name = out.name || c.sources.screener?.name || c.sources.groww?.name || null;
+    for (const k of ['screener', 'groww']) status.sources[k][c.sources[k] ? 'ok' : 'failed']++;
+    if (out.rows.length || Object.keys(out.sources).length) { fs.writeFileSync(file, JSON.stringify(out)); status.written++; }
+    else status.failed.push(sym + ': ' + (out.errors.slice(0, 2).join('; ') || 'nothing found'));
   }
+  status.known = universe.length;
   fs.writeFileSync(path.join(OUT, '_status.json'), JSON.stringify(status, null, 1));
-  console.log(`tried ${status.tried}, written ${status.written}, failed ${status.failed.length}`);
+  console.log(`tried ${status.tried}, written ${status.written}, failed ${status.failed.length}; ` + Object.entries(status.sources).map(([k, v]) => `${k} ${v.ok} ok / ${v.failed} failed`).join(', '));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main();

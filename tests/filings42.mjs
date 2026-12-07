@@ -27,9 +27,9 @@ console.log('\nNo SEBI material; the footnote on every document');
 const docs = { report: sb.window.EQDocs.buildCompany(P, 'en'), note: sb.window.EQDocs.buildResultNote(P, 'en'), tear: sb.window.EQDocs.buildTearSheetDoc(P, 'en'),
   event: sb.window.EQDocs.buildEventNote(P, 'en'), deck: sb.window.EQDocs.buildDeck(P, 'en') };
 const all = Object.values(docs).map(txt).join(' ');
-ok('no Research Analyst banner, registration rows or regulation numbers', !/Research Analyst|Reg\. (16|19|20|21)|RAASB|INH0|Not declared|Analyst not named/.test(all));
+ok('no Research Analyst banner, registration rows or regulation numbers', !/Not a SEBI-registered Research Analyst|Reg\. (16|19|20|21)|RAASB|INH0|Not declared|Analyst not named/.test(all));
 ok('no "dealing window" or SEBI risk-warning boilerplate', !/30 days before to 5 days after|Investment in securities market are subject/.test(all));
-const foot = /prepared solely for academic and private circulation purposes/;
+const foot = /prepared solely for academic study and private circulation/;
 ok('the footnote disclaimer is on the report, result note, tear sheet and event note', ['report','note','tear','event'].every((k) => foot.test(txt(docs[k]))));
 ok('and on the slides', foot.test(txt(docs.deck)));
 ok('the report keeps its Disclosures table (rating key, target, use)', /Rating key.{0,40}Buy: the target is more than 15% above/.test(txt(docs.report)) && /not investment advice, not a recommendation/.test(txt(docs.report)));

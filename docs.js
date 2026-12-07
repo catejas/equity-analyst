@@ -450,7 +450,8 @@ function htmlToRasterPdfBlob(f, sel){
     var doc = f.contentDocument;
     var pages = Array.prototype.slice.call(doc.querySelectorAll(sel));
     var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-    var pdf = new jsPDF({ orientation:'p', unit:'pt', format:'a4', compress:true });
+    var land = pages[0] && pages[0].offsetWidth > pages[0].offsetHeight;
+    var pdf = new jsPDF({ orientation: land ? 'l' : 'p', unit:'pt', format:'a4', compress:true });
     var W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
     var chain = Promise.resolve();
 
@@ -746,7 +747,8 @@ function doAction(kind, act, msgTarget){
      "Share button is not working directly and this is very inconvenient." */
   /* Build 43: the document as one responsive web page (.html), to read on a
      phone or put online. Shared like a PDF; saved where sharing is not there. */
-  if(kind === 'deck' && act !== 'web'){ act = 'web'; }
+  /* Build 46: Slides take the PDF and Share buttons like every document
+     (each slide is a landscape .page); Web stays a choice of its own. */
   if(act === 'web'){
     var q = Object.assign({}, p, { reader: true });
     var html = buildHTML(q, kind, langs[0]), nm = fileBase(p, kind, langs[0]) + '.html';

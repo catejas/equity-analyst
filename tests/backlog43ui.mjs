@@ -42,7 +42,7 @@ ok('imported, the Event Note appears beside the report', alerts.some((a) => /Eve
 const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }).catch(() => null), p.click('#soloDocs [data-doc="solo:report"][data-act="web"]')]);
 const html = dl ? fs.readFileSync(await dl.path(), 'utf8') : '';
 ok('Web gives the report as one responsive page (.html)', dl && /\.html$/.test(dl.suggestedFilename()) && /<main class="reader">/.test(html) && /width=device-width/.test(html), dl && dl.suggestedFilename());
-const [dl2] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }).catch(() => null), p.click('#soloDocs [data-doc="solo:deck"][data-act="make"]')]);
+const [dl2] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }).catch(() => null), p.click('#soloDocs [data-doc="solo:deck"][data-act="web"]')]);
 const deck = dl2 ? fs.readFileSync(await dl2.path(), 'utf8') : '';
 ok('Slides download as a five-slide page', dl2 && (deck.match(/<section class="sl/g) || []).length === 5, dl2 && dl2.suggestedFilename());
 

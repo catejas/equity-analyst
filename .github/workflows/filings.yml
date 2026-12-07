@@ -1,16 +1,20 @@
-# Downloads each company's filed results from NSE twice a week and saves them
-# in data/filings/, where the app's "Get filed figures from NSE" button reads
-# them. Phones can't fetch NSE directly (NSE blocks requests from other
-# websites), so GitHub fetches on the app's behalf.
+# Every day at 06:47 IST, fetches each company's figures and saves them in
+# data/filings/, where the app reads them ("Check figures" on each company;
+# "Fetch now" on Setup starts this by hand for every company the app holds).
 #
-# Runs on its own every Sunday and Wednesday at 06:47 IST. To run it now:
-# Actions tab -> "NSE filed results" -> Run workflow (optionally list symbols,
-# e.g. "BEL PNB", to fetch just those).
-name: NSE filed results
+# Sources, tried in turn: NSE's filed results (an exchange filing); then the
+# published statements on Screener.in and Groww, as a cross-check. BSE refuses
+# GitHub's servers and Moneycontrol / ICICI Direct load their figures by script,
+# so those are not used; see tools/sources.mjs. Requests say who they are and
+# follow each site's robots.txt.
+#
+# By hand: Actions tab -> this workflow -> Run workflow (symbols optional,
+# e.g. "BEL PNB"; mode "probe" only reports which sources answer).
+name: Filed results and published statements
 
 on:
   schedule:
-    - cron: '17 1 * * 0,3'
+    - cron: '17 1 * * *'
   workflow_dispatch:
     inputs:
       symbols:
@@ -46,11 +50,11 @@ jobs:
           PROBE_DUMP: '1'
         run: node tools/probe-sources.mjs
 
-      - name: Fetch filed results from NSE
+      - name: Fetch filed results and published statements
         if: ${{ github.event.inputs.mode != 'probe' }}
         env:
           SYMBOLS: ${{ github.event.inputs.symbols }}
-        run: node tools/fetch-filings.mjs $SYMBOLS
+        run: node tools/fetch-filings.mjs
 
       - name: Save what changed
         if: ${{ github.event.inputs.mode != 'probe' }}
@@ -61,7 +65,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No new filings."
           else
-            git commit -m "NSE filed results, $(date -u +%d-%m-%Y)"
+            git commit -m "Filed results and published statements, $(date -u +%d-%m-%Y)"
             git pull --rebase origin main
             git push origin HEAD:main
           fi

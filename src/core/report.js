@@ -808,6 +808,7 @@ function scoreCompany(c, horizonKey, run) {
     risksToCall: c.risksToCall ?? null,
     filedCheck: Array.isArray(c.filedCheck) ? c.filedCheck : null,
     secondSource: c.secondSource ?? null,
+    crossCheck: c.crossCheck ?? null,
     senseChecks: (() => { try { return senseChecks(c, { lender: isLender(c) }); } catch { return []; } })(),
     /* Build 37: the operating picture a broker's report opens with — from
        the ICICI Securities reports Tejas set as the standard on 26-11-2026

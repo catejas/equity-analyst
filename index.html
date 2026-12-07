@@ -643,7 +643,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="07-12-2026.45";</script>
+<script>window.APP_BUILD="07-12-2026.46";</script>
 </head>
 <body>
 
@@ -985,6 +985,24 @@ body.previewing{overflow:hidden;}
 <section id="tab-setup" class="hidden">
   <!-- Build 43: the research lives in this browser only. A backup file is how
        it survives a lost phone or moves to another device. -->
+  <!-- Build 46: the daily job that fetches filed results and published statements. -->
+  <div class="card" id="marketBox">
+    <h2>Market Data</h2>
+    <p class="hint">Every day at 06:47 a job on GitHub fetches each company's figures: NSE's filed results, and the
+    statements published on Screener.in and Groww. Each company box then checks the research against them by itself.
+    <b>Fetch now</b> runs the job straight away for every company in this app.</p>
+    <div id="marketStatus" class="hint" style="margin:6px 0 8px;">Reading the last run…</div>
+    <div class="grid2"><button class="btn sm pri" id="btnFetchNow" style="margin:0;">Fetch now</button>
+    <button class="btn sm" id="btnFetchStatus" style="margin:0;">Refresh status</button></div>
+    <details class="fdet" style="margin-top:8px;"><summary>Let Fetch now start the job from this phone</summary>
+      <p class="hint">Once, on github.com: Settings → Developer settings → Fine-grained tokens → Generate. Repository access:
+      only <b>catejas/equity-analyst</b>; permission <b>Actions: Read and write</b>; nothing else. Paste it here. It is kept
+      on this device only and sent only to GitHub. Without it, Fetch now opens the Actions page for you to press Run workflow.</p>
+      <input type="password" id="ghTokenInput" placeholder="github_pat_…" autocomplete="off" style="width:100%;">
+      <div class="grid2" style="margin-top:6px;"><button class="btn xs" id="btnGhSave" style="margin:0;">Save token</button>
+      <button class="btn xs" id="btnGhClear" style="margin:0;">Remove token</button></div>
+    </details>
+  </div>
   <div class="card" id="backupBox">
     <h2>Back Up And Restore</h2>
     <p class="hint">All research, the Sector Finder screens, your weights, review notes and the record of calls
@@ -1446,26 +1464,32 @@ function setPending(kind){
    It used to rebuild from the form, which reads the standalone company box, so
    pressing Research on rank 2 and then tapping a tool sent the standalone
    company instead. The prompt is never derived here. */
-$$('#toolRow [data-tool], #toolRowCo [data-tool]').forEach(function(b){
-  b.addEventListener('click', function(){
-    var t = TOOLS[b.dataset.tool];
-    if(!t) return;
-
-    if(!LAST_PROMPT){
-      alert('Press Research first.\n\nThe tool buttons send the prompt that Research '
-        + 'built \u2014 they do not build one of their own, so there is nothing to send yet.');
-      return;
-    }
-    var payload = LAST_PROMPT;
-    copyText(payload).then(function(){
-      b.textContent = 'Copied \u2014 opening\u2026';
-      setTimeout(function(){ b.textContent = t.name; }, 2500);
-      openTool(t);
-    }).catch(function(){
-      alert('Copying was blocked by the browser. Press Research again, then tap the tool.');
-    });
-  });
+/* Build 46: one handler for every tool button on every page. It was wired to
+   the Sectors and Companies rows only, so the Solo row's buttons did nothing.
+   Delegated from the document, so a row added later is covered too. The tool
+   always opens: copying is tried first, but the Research press already put
+   the prompt on the clipboard, and a refused copy must not keep the app shut. */
+function toolPress(b){
+  var t = TOOLS[b.dataset.tool];
+  if(!t) return;
+  var done = false;
+  var go = function(note){
+    if(done) return; done = true;
+    b.textContent = note; setTimeout(function(){ b.textContent = t.name; }, 2500);
+    openTool(t);
+  };
+  if(!LAST_PROMPT){ go('Opening\u2026'); return; }
+  var p; try{ p = copyText(LAST_PROMPT); }catch(e){ p = null; }
+  if(!p || typeof p.then !== 'function'){ go('Opening\u2026'); return; }
+  p.then(function(){ go('Copied \u2014 opening\u2026'); }, function(){ go('Opening\u2026'); });
+  /* A clipboard promise that never settles must not hold the tool back. */
+  setTimeout(function(){ go('Opening\u2026'); }, 900);
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target && ev.target.closest ? ev.target.closest('[data-tool]') : null;
+  if(b && TOOLS[b.dataset.tool]){ ev.preventDefault(); toolPress(b); }
 });
+window.toolPress = toolPress;
 
 
 /* ============================== recent ========================== */
@@ -6614,16 +6638,21 @@ function checksBox(rec){
       + (fc.differ ? ', <b style="color:var(--red)">' + fc.differ + ' differ</b> — filed figure used' : '') + (fc.added ? ', ' + fc.added + ' added' : '') + '.'
     : 'Not yet checked against the company’s filing.';
   if(ss) line += ' Second source: ' + ss.agree + ' agree' + (ss.differ ? ', <b style="color:var(--red)">' + ss.differ + ' differ</b>' : '') + '.';
+  /* Build 46: the published statements, and a quiet check of its own. */
+  var xc = co.crossCheck;
+  if(xc) line += ' Published statements (' + xc.sources.map(function(x){ return x.name; }).join(', ') + '): ' + xc.agree + ' of ' + xc.compared + ' agree'
+    + (xc.differ ? ', <b style="color:var(--red)">research differs on ' + xc.differ + '</b>' : '') + '.';
+  else autoCheck(rec.id);
   var sc = []; try{ sc = EQ.filings.senseChecks(co); }catch(e){}
   if(sc.length) line += ' <b style="color:var(--red)">' + sc.length + ' sense check' + (sc.length === 1 ? '' : 's') + ' failed</b> (in the report).';
   return '<div class="depth chk"><div class="dh"><span>Figures checked</span><b>' + (fc ? (fc.differ ? 'filing differs' : 'filing agrees') : 'unchecked') + '</b></div>'
     + '<div class="dl">' + line + '</div>'
     + '<div class="grid2" style="margin-top:6px;"><button type="button" class="btn xs filed-btn" data-rec="' + esc(rec.id) + '" style="margin:0;">Filed figures</button>'
     + '<button type="button" class="btn xs second-btn" data-rec="' + esc(rec.id) + '" style="margin:0;">Second-source prompt</button></div>'
-    + '<button type="button" class="btn xs pri getfiled-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Get filed figures from NSE</button>'
+    + '<button type="button" class="btn xs pri getfiled-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Check figures (NSE, Screener, Groww)</button>'
     + '<button type="button" class="btn xs xlsx-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Model in Excel (.xlsx)</button>'
     + '<button type="button" class="btn xs event-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Event note prompt</button>'
-    + '<div class="hint" style="margin-top:4px;">Get filed figures reads the company’s results from NSE, as fetched for this app twice a week. Filed figures takes a results XBRL (.xml) or CSV you saved yourself. The filing wins over the research.</div>'
+    + '<div class="hint" style="margin-top:4px;">Check figures sets the research beside NSE’s filing and the statements published on Screener.in and Groww, fetched for this app every day (Setup → Market data). Filed figures takes a results XBRL (.xml) or CSV you saved yourself. A filing wins over the research; the published statements are a cross-check only.</div>'
     + '</div>';
 }
 /* Build 41: the model leaves the app as a real workbook with live formulas. */
@@ -6650,7 +6679,7 @@ window.exportModel = exportModel;
    have and keeps the ones it does; settings are taken from the file. */
 function backupObject(){
   var keep = {};
-  try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^eq\./.test(k) && k !== 'eq.library') keep[k] = localStorage.getItem(k); } }catch(e){}
+  try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^eq\./.test(k) && k !== 'eq.library' && k !== 'eq.ghToken') keep[k] = localStorage.getItem(k); } }catch(e){}
   return { kind:'equity-analyst-backup', version: window.APP_BUILD || '', at: new Date().toISOString(), records: window.EQLib.all(), settings: keep };
 }
 function restoreObject(obj){
@@ -6734,9 +6763,12 @@ window.applyFiledText = applyFiledText;
    weekly job into data/filings/<SYMBOL>.json — read from this site, or from
    the repository itself when the app is served elsewhere. */
 var FILINGS_BASES = ['./data/filings/', 'https://raw.githubusercontent.com/catejas/equity-analyst/main/data/filings/'];
-function getFiled(id){
-  var r = recById(id), co = recCo(r); if(!co) return Promise.resolve(null);
-  var sym = String(co.symbol || '').toUpperCase().replace(/\.(NS|BO)$/, '').replace(/[^A-Z0-9&_-]/g, '');
+/* Build 46: one company's file from the filings job: NSE's filing (which wins)
+   and the published statements (a cross-check, never written over the
+   research). opts.silent: no alerts, for the automatic check. */
+var AUTO_TRIED = {};
+function symOf(co){ return String(co && co.symbol || '').toUpperCase().replace(/\.(NS|BO)$/, '').replace(/[^A-Z0-9&_-]/g, ''); }
+function filingsFile(sym){
   var bases = (get('eq.filingsBase', '') ? [get('eq.filingsBase', '')] : []).concat(FILINGS_BASES);
   var tryAt = function(i){
     if(i >= bases.length) return Promise.reject(new Error('not found'));
@@ -6744,23 +6776,105 @@ function getFiled(id){
       .then(function(res){ if(!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
       .catch(function(){ return tryAt(i + 1); });
   };
-  return tryAt(0).then(function(j){
+  return tryAt(0);
+}
+function getFiled(id, opts){
+  opts = opts || {};
+  var r = recById(id), co = recCo(r); if(!co) return Promise.resolve(null);
+  var sym = symOf(co);
+  return filingsFile(sym).then(function(j){
     var rows = Array.isArray(j && j.rows) ? j.rows : [];
-    if(!rows.length) throw new Error('empty');
+    var hasSrc = j && j.sources && Object.keys(j.sources).length;
+    if(!rows.length && !hasSrc) throw new Error('empty');
     var when = j.updatedAt ? dmyTs(Date.parse(j.updatedAt)) : 'unknown date';
     var lib = libRead(), hit = lib.filter(function(x){ return x.id === id; })[0];
     if(!hit) return null;
-    var chk = EQ.filings.applyFiled(hit.data, { kind: 'NSE XBRL', name: 'fetched ' + when, rows: rows });
+    var chk = null, xc = null;
+    if(rows.length) chk = EQ.filings.applyFiled(hit.data, { kind: 'NSE XBRL', name: 'fetched ' + when, rows: rows });
+    if(hasSrc){ xc = EQ.filings.crossSources(hit.data, j); var hc = (hit.data.companies || [])[0]; if(hc && xc) hc.crossCheck = xc; }
     if(!libWrite(lib)) return null;
     renderReportPage();
-    alert('Filed results from NSE (fetched ' + when + ', periods ' + chk.periods.join(', ') + ').\n\n' + chk.agree + ' of ' + chk.compared + ' agree with the research within 1%'
-      + (chk.differ ? '; ' + chk.differ + ' differ, and the filed figure is now used' : '') + (chk.added ? '; ' + chk.added + ' added' : '') + '.');
-    return chk;
+    if(!opts.silent){
+      var msgs = [];
+      if(chk) msgs.push('NSE filing (fetched ' + when + ', ' + chk.periods.join(', ') + '): ' + chk.agree + ' of ' + chk.compared + ' agree within 1%'
+        + (chk.differ ? '; ' + chk.differ + ' differ, and the filed figure is now used' : '') + (chk.added ? '; ' + chk.added + ' added' : '') + '.');
+      else msgs.push('NSE did not answer the fetch job, so there is no filing for ' + sym + ' yet.');
+      if(xc) msgs.push('Published statements (' + xc.sources.map(function(x){ return x.name; }).join(', ') + ', fetched ' + when + '): ' + xc.agree + ' of ' + xc.compared + ' agree within 2%'
+        + (xc.differ ? '; the research differs on ' + xc.differ : '') + (xc.sourcesDiffer ? '; the sources disagree with each other on ' + xc.sourcesDiffer : '') + '. Details in the report, under “How the figures were checked”.');
+      alert(msgs.join('\n\n'));
+    }
+    return { filing: chk, cross: xc };
   }).catch(function(){
-    alert('No filed results for ' + sym + ' yet. They are fetched for the Nifty 500 and the companies in data/filings/watch.txt, twice a week. '
-      + 'Add ' + sym + ' to that list in the repository, or use "Filed figures" with a results file saved from nseindia.com.');
+    noteMissing(sym);
+    if(!opts.silent) alert('No figures for ' + sym + ' yet. The daily job fetches every company the app has asked for.\n\n'
+      + (ghToken() ? 'The app has just asked it to fetch ' + sym + '; check again in a few minutes.' : 'Open Setup → Market data and tap Fetch now, or use “Filed figures” with a results file saved from nseindia.com.'));
     return null;
   });
+}
+/* Build 46: the filings job, from the app. */
+var GH_REPO = 'catejas/equity-analyst', GH_WORKFLOW = 'filings.yml';
+function ghToken(){ return get('eq.ghToken', '') || ''; }
+function allSymbols(){
+  var seen = {}; companyRecords().forEach(function(r){ var s = symOf(recCo(r)); if(s) seen[s] = 1; });
+  return Object.keys(seen).sort();
+}
+function dispatchFetch(symbols){
+  var t = ghToken();
+  if(!t) return Promise.reject(new Error('no token'));
+  return fetch('https://api.github.com/repos/' + GH_REPO + '/actions/workflows/' + GH_WORKFLOW + '/dispatches', {
+    method: 'POST', headers: { 'Authorization': 'Bearer ' + t, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { symbols: symbols.join(' ') } })
+  }).then(function(res){ if(res.status !== 204) throw new Error('GitHub said ' + res.status + (res.status === 401 || res.status === 403 ? ' (check the token’s permission)' : '')); set('eq.lastDispatch', String(Date.now())); return true; });
+}
+var MISSING = {}, MISSING_T = null;
+function noteMissing(sym){
+  if(!sym || !ghToken()) return;
+  MISSING[sym] = 1; clearTimeout(MISSING_T);
+  /* At most one automatic request an hour. */
+  MISSING_T = setTimeout(function(){
+    var last = Number(get('eq.lastDispatch', '0'));
+    if(Date.now() - last < 3600e3) return;
+    var list = Object.keys(MISSING); MISSING = {};
+    dispatchFetch(list).catch(function(){});
+  }, 4000);
+}
+function marketStatus(){
+  var el = $('#marketStatus'); if(!el) return Promise.resolve(null);
+  return filingsFile('_status').then(function(st){
+    var src = st.sources || {}, nm = { nse:'NSE', screener:'Screener.in', groww:'Groww' };
+    el.innerHTML = 'Last run <b>' + esc(dmyTs(Date.parse(st.at))) + '</b>: ' + (st.tried || 0) + ' compan' + (st.tried === 1 ? 'y' : 'ies') + ' fetched, '
+      + (st.written || 0) + ' saved' + (st.known ? ', ' + st.known + ' followed' : '') + '.<br>'
+      + Object.keys(nm).filter(function(k){ return src[k]; }).map(function(k){ var v = src[k];
+          return nm[k] + ': ' + (v.ok ? '<b style="color:var(--green,#2e7d32)">' + v.ok + ' answered</b>' : '') + (v.ok && v.failed ? ', ' : '') + (v.failed ? '<span style="color:var(--red)">' + v.failed + ' not</span>' : ''); }).join(' · ')
+      + (get('eq.lastDispatch', '') ? '<br>Last asked from this phone: ' + esc(dmyTs(Number(get('eq.lastDispatch', '0')))) + '.' : '');
+    return st;
+  }).catch(function(){ el.textContent = 'No run recorded yet.'; return null; });
+}
+window.marketStatus = marketStatus; window.dispatchFetch = dispatchFetch; window.allSymbols = allSymbols;
+document.addEventListener('click', function(ev){
+  var t = ev.target; if(!t || !t.closest) return;
+  if(t.closest('#btnFetchNow')){
+    var syms = allSymbols();
+    if(!syms.length){ alert('No companies in the app yet, so there is nothing to fetch.'); return; }
+    if(ghToken()){
+      dispatchFetch(syms).then(function(){ alert('The job is fetching ' + syms.length + ' compan' + (syms.length === 1 ? 'y' : 'ies') + ' (' + syms.join(', ') + ').\n\nIt takes a few minutes; each company box then checks its figures by itself. Tap Refresh status to see the run.'); marketStatus(); })
+        .catch(function(e){ alert('GitHub did not start the job: ' + e.message + '.'); });
+    } else {
+      copyText(syms.join(' ')).catch(function(){});
+      alert('Opening GitHub’s Actions page. Tap “Run workflow”, paste the symbols (copied: ' + syms.join(' ') + ') into “Symbols”, and Run.\n\nTo start it from here in one tap instead, save a token under “Let Fetch now start the job from this phone”.');
+      window.open('https://github.com/' + GH_REPO + '/actions/workflows/' + GH_WORKFLOW, '_blank', 'noopener');
+    }
+    return;
+  }
+  if(t.closest('#btnFetchStatus')){ marketStatus(); return; }
+  if(t.closest('#btnGhSave')){ var v = ($("#ghTokenInput").value || '').trim(); if(!/^(github_pat_|ghp_)\w{20,}/.test(v)){ alert('That does not look like a GitHub token (github_pat_…).'); return; } set('eq.ghToken', v); $("#ghTokenInput").value = ""; alert('Saved on this device. Fetch now will start the job directly.'); return; }
+  if(t.closest('#btnGhClear')){ try{ localStorage.removeItem('eq.ghToken'); }catch(e){} alert('Token removed from this device.'); return; }
+});
+setTimeout(function(){ try{ marketStatus(); }catch(e){} }, 1500);
+/* Once per session per company, quietly. */
+function autoCheck(id){
+  if(AUTO_TRIED[id]) return; AUTO_TRIED[id] = 1;
+  setTimeout(function(){ try{ getFiled(id, { silent: true }); }catch(e){} }, 1200);
 }
 window.getFiled = getFiled;
 /* A second research tool's reply, brought back with any Import button. */

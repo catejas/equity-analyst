@@ -14,8 +14,9 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 
 const DOCS = ['co1', 'sector', 'exec', 'score'];
-const MUST = [/not a SEBI-registered Investment Adviser/i, /not an investment advice/i,
-  /not an offer to buy or sell/i, /CA Tejas Desai/];
+/* Build 46: Tejas's approved wording of 07-12-2026. */
+const MUST = [/not registered with SEBI as an Investment Adviser or a Research Analyst/i, /not investment advice/i,
+  /offer or solicitation to buy or sell any security/i, /academic study and private circulation/i, /CA Tejas Desai/];
 
 const b = await chromium.launch({ executablePath: '/opt/google/chrome/chrome', args: ['--no-sandbox'] });
 let fail = 0, ran = 0;

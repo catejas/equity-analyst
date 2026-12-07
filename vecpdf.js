@@ -650,6 +650,10 @@
     if (!jsPDF) throw new Error('the PDF writer did not load');
 
     var first = pages[0].getBoundingClientRect();
+    /* Build 46: a page wider than it is tall (the Slides) is written on a
+       landscape sheet, 297mm wide; every other document stays 210mm. */
+    var LAND = first.width > first.height;
+    PT_W = (LAND ? 297 : 210) * MM;
     var k = PT_W / (first.width || 1);
     /* The sheet is the box, so there is nothing to offset by. */
     var offY = 0;
@@ -659,7 +663,7 @@
        thirty-four millimetres short of the paper it was printed on. Reading
        the height off the laid-out page means the two cannot disagree again. */
     PT_H = Math.round((first.height || 0) * k * 100) / 100 || PT_H;
-    var pdf = new jsPDF({ orientation: 'p', unit: 'pt',
+    var pdf = new jsPDF({ orientation: LAND ? 'l' : 'p', unit: 'pt',
       format: [PT_W, PT_H], compress: true });
     var family = useFont(pdf);
     pdf.setLineJoin('round'); pdf.setLineCap('butt');

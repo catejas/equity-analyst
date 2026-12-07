@@ -26,7 +26,38 @@ behave and it is not a fault.
 
 ## Current build
 
-`07-12-2026.45` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`07-12-2026.46` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 46: **three fixes, the approved footnote, and figures cross-checked against
+published statements every day.** From Tejas, 07-12-2026.
+- **AI tool buttons:** the Solo row's buttons were never wired (only the
+  Sectors and Companies rows were). One delegated handler now serves every
+  tool button on every page; the tool opens even with no prompt built yet or
+  when copying is refused.
+- **Slides as a PDF:** the Slides row always saved a web page. Each slide is
+  now a landscape page; PDF opens the preview, Share sends a .pdf, and the PDF
+  writer takes each page's orientation from its shape. Title slide drawn in
+  solid navy (gradients are not drawn); charts carry their own stylesheet.
+- **Footnote:** Tejas's approved wording (not registered with SEBI as an
+  Investment Adviser or a Research Analyst; academic study and private
+  circulation; ratings and targets are the tool's calculations).
+- **Data from more sources, every day.** Probed from GitHub: NSE does not
+  answer, BSE refuses (403), Yahoo's robots.txt disallows, Moneycontrol and
+  ICICI Direct load their figures by script, Sharekhan has none in the page.
+  Screener.in and Groww answer with statements. tools/sources.mjs reads them
+  (honest User-Agent, robots.txt obeyed, paced, a site that keeps failing is
+  dropped for the run). The job runs daily, fetches every company the app
+  asked for plus watch.txt and those already held, and stops asking NSE after
+  three failures.
+- **Cross-check, not override:** filings.crossSources sets the research
+  beside Screener.in and Groww (agrees within 2%; research differs; sources
+  differ). Shown in each company box (checked by itself once a session) and
+  in the report under "How the figures were checked". Only an exchange
+  filing replaces a figure.
+- **Setup → Market Data:** the last run and which sources answered; Fetch now
+  (starts the job from the phone with a fine-grained GitHub token kept on the
+  device and out of backups, or opens the Actions page with the symbols
+  copied).
 
 Build 45: **the next phase: valuation on the book, peers ranked, our own
 estimates tracked, results on the calendar.**
