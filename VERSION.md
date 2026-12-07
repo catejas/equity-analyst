@@ -26,7 +26,21 @@ behave and it is not a fault.
 
 ## Current build
 
-`07-12-2026.43` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`07-12-2026.44` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 44: **academic use, not SEBI research; filed results fetched on a schedule.**
+Tejas, 07-12-2026: he is not, and will not be, SEBI-registered; the tool and
+its reports are for academic study and private circulation, not advice.
+- Build 42's SEBI material is gone: the Publisher card, each company's
+  declarations, the "not a registered Research Analyst" banner, the
+  Regulation 19–21 rows and warnings, and the Regulation 16 dealing alert.
+- The footnote disclaimer (academic and private circulation, not advice) is
+  on every page as before; the company report's Disclosures table is build
+  41's again. The result note, tear sheet (two pages again), event note and
+  slides carry the footnote.
+- `.github/workflows/filings.yml`: GitHub fetches NSE's filed results every
+  Sunday and Wednesday at 06:47 IST into data/filings/, which "Get filed
+  figures from NSE" reads. It can also be run by hand from the Actions tab.
 
 Build 43: **the rest of the plan's backlog.**
 - **Peers like with like:** figures dated far apart or mixing TTM and
@@ -37,7 +51,7 @@ Build 43: **the rest of the plan's backlog.**
   EBITDA hit from a 10% price rise (the prompt asks for commodityLinks).
 - **Event Note:** a prompt for one event (an order, an acquisition, a rule
   change); its reply, imported, becomes a 2–3 page note with the call and
-  disclosures.
+  footnote.
 - **Model portfolio** on the coverage card: Buy and Hold calls with 5% or more
   upside, weighted by upside over volatility, 25% cap, liquidity cap, cash.
 - **Web version** of every document (Web button): one responsive page to

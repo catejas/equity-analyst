@@ -1,6 +1,7 @@
-/* Build 42 in the real app in Chrome: the publisher form, a company's
- * declarations, and "Get filed figures from NSE" reading data/filings (served
- * here from a TEST file through a route). BEL is Tejas's real reply. */
+/* Build 42 in the real app in Chrome, revised in build 44: no publisher or
+ * declarations forms any more, and "Get filed figures from NSE" reading
+ * data/filings (served here from a TEST file through a route). BEL is
+ * Tejas's real reply. */
 import { REAL } from './_paths.mjs';
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -24,12 +25,9 @@ await p.waitForFunction(() => window.EQ && window.EQ.filings && window.EQLib);
 await p.evaluate(() => window.EQLib.ready);
 await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.resolve(); });
 
-console.log('\nPublisher');
+console.log('\nSetup');
 await p.click('nav button[data-tab="setup"]'); await p.waitForTimeout(300);
-await p.fill('#pubName', 'TEST Analyst'); await p.fill('#pubRa', 'INH000012345');
-await p.click('#btnPubSave');
-const pub = await p.evaluate(() => [window.eqPublisher(), document.getElementById('pubMsg').textContent]);
-ok('saved, and recognised as a SEBI registration', pub[0].raNumber === 'INH000012345' && /carry your SEBI registration/.test(pub[1]), pub[1]);
+ok('no Publisher and SEBI card', await p.evaluate(() => !document.getElementById('publisherBox') && !/SEBI RA/.test(document.body.innerText)));
 
 console.log('\nA company');
 await p.click('nav button[data-tab="solo"]'); await p.waitForTimeout(300);
@@ -38,10 +36,8 @@ await p.fill('#importText', JSON.stringify(BEL));
 await p.click('#btnDoImport'); await p.waitForTimeout(400);
 await p.click('#btnSaveImport'); await p.waitForTimeout(1500);
 const box = await p.evaluate(() => (document.querySelector('#tab-solo .depth.chk') || {}).innerText || '');
-ok('its box asks for the disclosures, not yet declared', /Disclosures for BEL/.test(box) && /not declared/.test(box), box.replace(/\s+/g, ' ').slice(0, 200));
-await p.selectOption('#tab-solo select.decl[data-f="ownership"]', 'below1');
-const decl = await p.evaluate(() => window.eqConflicts('BEL'));
-ok('a declaration is kept', decl && decl.ownership === 'below1' && !!decl.declaredAt, JSON.stringify(decl));
+ok('its box has no declarations form', !/Disclosures for BEL/.test(box) && /Get filed figures from NSE/.test(box), box.replace(/\s+/g, ' ').slice(0, 200));
+ok('the coverage card has no SEBI dealing-window alert', await p.evaluate(() => !/SEBI Reg\. 16|No dealing in it/.test((document.getElementById('coverageBox') || document.body).innerText)));
 
 console.log('\nFiled figures from NSE');
 await p.click('#tab-solo .getfiled-btn'); await p.waitForTimeout(1200);

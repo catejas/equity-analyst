@@ -562,9 +562,6 @@ body.previewing{overflow:hidden;}
 .covalerts li.red b{color:var(--red,#d9534f);}
 .covalerts li.amber b{color:var(--gold,#F2B233);}
 .covtbl td,.covtbl th{font-size:12px;}
-.pubform label,.declgrid label{display:block;font-size:12px;color:var(--ink2);margin:6px 0 0;}
-.pubform input,.pubform textarea,.declgrid input,.declgrid select{width:100%;margin-top:3px;box-sizing:border-box;}
-.decldet{margin-top:8px;} .decldet summary{font-size:12px;cursor:pointer;}
 /* Build 39: the Finder's status bar. */
 .fsteps > summary{list-style:none;cursor:pointer;display:block;padding:10px 12px;border-radius:12px;
   background:linear-gradient(135deg,rgba(46,124,246,.16),rgba(155,89,245,.12) 50%,rgba(242,178,51,.14));border:1px solid var(--line,#254060);}
@@ -645,7 +642,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="07-12-2026.43";</script>
+<script>window.APP_BUILD="07-12-2026.44";</script>
 </head>
 <body>
 
@@ -987,27 +984,6 @@ body.previewing{overflow:hidden;}
 <section id="tab-setup" class="hidden">
   <!-- Build 43: the research lives in this browser only. A backup file is how
        it survives a lost phone or moves to another device. -->
-  <!-- Build 42: the reports are shared, so the SEBI (Research Analysts)
-       Regulations apply. Who publishes them, and how to complain. -->
-  <div class="card" id="publisherBox">
-    <h2>Publisher And SEBI Disclosures</h2>
-    <p class="hint">Printed in the Disclosures section of every company report, result note and tear sheet.
-    Without a SEBI Research Analyst registration number the reports say plainly that they are not research
-    recommendations.</p>
-    <div class="pubform">
-      <label>Analyst name<input id="pubName" type="text"></label>
-      <label>Firm or entity<input id="pubEntity" type="text"></label>
-      <label>SEBI RA registration (INH…)<input id="pubRa" type="text" autocapitalize="characters" placeholder="INH000000000"></label>
-      <label>RAASB (BSE) membership<input id="pubRaasb" type="text"></label>
-      <label>Email<input id="pubEmail" type="email"></label>
-      <label>Grievances: officer, email, phone<input id="pubGrievance" type="text"></label>
-      <label>Rating benchmark<input id="pubBench" type="text" placeholder="the absolute return to the target; the Nifty 500 is shown for context"></label>
-      <label>Use of AI tools (Reg. 19(vii))<textarea id="pubAi" rows="3" placeholder="Leave blank for the standard statement"></textarea></label>
-    </div>
-    <button class="btn sm pri" id="btnPubSave">Save</button>
-    <div class="hint" id="pubMsg" style="margin-top:6px"></div>
-  </div>
-
   <div class="card" id="backupBox">
     <h2>Back Up And Restore</h2>
     <p class="hint">All research, the Sector Finder screens, your weights, review notes and the record of calls
@@ -5655,12 +5631,6 @@ function coverageHtml(){
   var cos = latestOnly(companyRecords()).map(recCo).filter(Boolean);
   if(!cos.length) return '<h2><span>Coverage</span></h2><div class="note">Every company you research appears here with its rating, target and alerts.</div>';
   var al = EQ.calls.alerts(cos, LIVE), cv = EQ.calls.coverage(cos, LIVE), tr = EQ.calls.trackRecord(CALLS, LIVE);
-  /* Build 42: SEBI Reg. 16 — no dealing from 30 days before to 5 days after a report. */
-  var lastBy = {}; CALLS.forEach(function(x){ if(!lastBy[x.symbol] || x.at > lastBy[x.symbol].at) lastBy[x.symbol] = x; });
-  Object.keys(lastBy).forEach(function(k){
-    var x = lastBy[k], until = new Date(new Date(x.at).getTime() + 5 * 864e5);
-    if(until > new Date()) al.push({ name: x.name, level: 'amber', what: 'No dealing in it until ' + dmyTs(until.getTime()) + ' (5 days after the report; SEBI Reg. 16).' });
-  });
   var pc = function(v){ return v == null ? '\u2014' : (v >= 0 ? '+' : '') + (Math.round(v * 10) / 10) + '%'; };
   return '<h2><span>Coverage</span> <span class="tag' + (al.length ? '' : ' ok') + '">' + (al.length ? al.length + ' alert' + (al.length === 1 ? '' : 's') : 'no alerts') + '</span></h2>'
     + (al.length ? '<ul class="covalerts">' + al.map(function(a){ return '<li class="' + a.level + '"><b>' + esc(a.name) + ':</b> ' + esc(a.what) + '</li>'; }).join('') + '</ul>' : '')
@@ -6623,7 +6593,7 @@ function checksBox(rec){
     + '<button type="button" class="btn xs xlsx-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Model in Excel (.xlsx)</button>'
     + '<button type="button" class="btn xs event-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Event note prompt</button>'
     + '<div class="hint" style="margin-top:4px;">Get filed figures reads the company’s results from NSE, as fetched for this app twice a week. Filed figures takes a results XBRL (.xml) or CSV you saved yourself. The filing wins over the research.</div>'
-    + declHtml(co.symbol) + '</div>';
+    + '</div>';
 }
 /* Build 41: the model leaves the app as a real workbook with live formulas. */
 function exportModel(id){
@@ -6684,46 +6654,6 @@ if($('#restoreFile')) $('#restoreFile').addEventListener('change', function(){
     if(r.ok) renderReportPage();
   };
   rd.readAsText(f);
-});
-/* Build 42: the publisher and the analyst's own declarations per company,
-   for the SEBI disclosures. Kept on the device; printed in every report. */
-var PUB = {}; try{ PUB = JSON.parse(get('eq.publisher', '{}')) || {}; }catch(e){ PUB = {}; }
-var DECL = {}; try{ DECL = JSON.parse(get('eq.conflicts', '{}')) || {}; }catch(e){ DECL = {}; }
-window.eqPublisher = function(){ return PUB; };
-window.eqConflicts = function(sym){ return DECL[String(sym || '').toUpperCase().replace(/\.(NS|BO)$/, '')] || null; };
-var PUB_FIELDS = { pubName:'name', pubEntity:'entity', pubRa:'raNumber', pubRaasb:'raasb', pubEmail:'email', pubGrievance:'grievance', pubBench:'benchmark', pubAi:'aiUse' };
-function pubFill(){ Object.keys(PUB_FIELDS).forEach(function(id){ var el = $('#' + id); if(el) el.value = PUB[PUB_FIELDS[id]] || ''; }); }
-function pubRegistered(){ var r = String(PUB.raNumber || '').replace(/\s+/g, '').toUpperCase(); return /^INH\d{9}$/.test(r) || /^IN\/RA\/\d+/.test(r); }
-document.addEventListener('click', function(ev){
-  if(!ev.target.closest || !ev.target.closest('#btnPubSave')) return;
-  Object.keys(PUB_FIELDS).forEach(function(id){ var el = $('#' + id); if(el) PUB[PUB_FIELDS[id]] = el.value.trim(); });
-  set('eq.publisher', JSON.stringify(PUB));
-  if($('#pubMsg')) $('#pubMsg').textContent = pubRegistered() ? 'Saved. Reports carry your SEBI registration.'
-    : 'Saved. Without a valid SEBI RA number (INH followed by nine digits) the reports say they are not research recommendations.';
-});
-pubFill();
-function declHtml(sym){
-  var k = String(sym || '').toUpperCase().replace(/\.(NS|BO)$/, ''), d = DECL[k] || {};
-  var sel = function(f, opts){ return '<select class="decl" data-sym="' + esc(k) + '" data-f="' + f + '">' + opts.map(function(o){ return '<option value="' + o[0] + '"' + (String(d[f] == null ? '' : d[f]) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
-  var txt = function(f, ph){ return '<input class="decl" type="text" data-sym="' + esc(k) + '" data-f="' + f + '" value="' + esc(d[f] || '') + '" placeholder="' + esc(ph) + '">'; };
-  var yn = [['', 'not declared'], ['no', 'No'], ['yes', 'Yes']];
-  return '<details class="fdet decldet"' + (d.declaredAt ? '' : ' open') + '><summary>Disclosures for ' + esc(k) + (d.declaredAt ? ' · declared ' + esc(dmyTs(Date.parse(d.declaredAt))) : ' · <b style="color:var(--red)">not declared</b>') + '</summary>'
-    + '<div class="declgrid">'
-    + '<label>Holding at last month-end' + sel('ownership', [['', 'not declared'], ['none', 'None'], ['below1', 'Below 1%'], ['1plus', '1% or more']]) + '</label>'
-    + '<label>Compensation from it, 12 months' + sel('compensation', yn) + '</label>'
-    + '<label>If yes, what' + txt('compensationNote', 'e.g. consulting fee') + '</label>'
-    + '<label>Officer, director or employee' + sel('officer', yn) + '</label>'
-    + '<label>Market making in it' + sel('marketMaking', yn) + '</label>'
-    + '<label>Other financial interest' + txt('financialInterest', 'blank if none') + '</label>'
-    + '<label>Other material conflict' + txt('otherConflict', 'blank if none') + '</label>'
-    + '</div></details>';
-}
-document.addEventListener('change', function(ev){
-  var el = ev.target; if(!el.classList || !el.classList.contains('decl')) return;
-  var k = el.getAttribute('data-sym'), f = el.getAttribute('data-f');
-  var d = DECL[k] = DECL[k] || {};
-  d[f] = el.value; d.declaredAt = new Date().toISOString();
-  set('eq.conflicts', JSON.stringify(DECL));
 });
 var FILED_TARGET = null;
 document.addEventListener('click', function(ev){

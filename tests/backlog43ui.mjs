@@ -49,10 +49,10 @@ ok('Slides download as a five-slide page', dl2 && (deck.match(/<section class="s
 await p.click('nav button[data-tab="company"]'); await p.waitForTimeout(500);
 const cov = await p.evaluate(() => (document.getElementById('coverageBox') || {}).innerText || '');
 ok('the coverage card has the model portfolio, with BEL at the 25% cap and the rest in cash', /Model portfolio/.test(cov) && /Bharat Electronics Ltd\s+Hold\s+\+9\.65%\s+25%/.test(cov) && /Cash\s+75%/.test(cov), cov.replace(/\s+/g, ' ').slice(200, 460));
-/* SEBI Reg. 16: within five days of a report, the card says not to deal. */
+/* Build 44: a fresh report no longer raises a SEBI dealing-window alert. */
 await p.evaluate(() => { CALLS.push(Object.assign({}, CALLS[0], { at: new Date().toISOString(), price: 400 })); renderCoverage(); });
 const cov2 = await p.evaluate(() => document.getElementById('coverageBox').innerText);
-ok('and, within five days of a report, the dealing window', /No dealing in it until \d{2}-\d{2}-\d{4} \(5 days after the report; SEBI Reg\. 16\)/.test(cov2), (cov2.match(/No dealing[^\n]*/) || [''])[0]);
+ok('and a fresh report raises no dealing-window alert', !/No dealing in it/.test(cov2));
 
 ok('no page errors', errs.length === 0, errs.join(' | '));
 await b.close();

@@ -2385,7 +2385,7 @@ function buildResultNote(p, lang){
   var leadIn = '<div style="height:3mm"></div><div class="eyebrow en">Result Note &nbsp;·&nbsp; ' + e(S(rn.quarter) || 'latest quarter') + '</div>'
     + '<h1 class="en" style="margin-top:1.5mm;font-size:14.3pt">' + EN(e(S(c.name) || S(c.symbol))) + '</h1>'
     + '<div class="mut" style="margin-top:1mm;font-size:7.9pt">' + e(S(c.symbol)) + ' &nbsp;·&nbsp; ' + e(dmy(new Date().toISOString())) + '</div>'
-    + '<div style="height:.9mm;background:var(--accent);width:22mm;margin:3mm 0 4mm"></div>' + eqShareBanner()
+    + '<div style="height:.9mm;background:var(--accent);width:22mm;margin:3mm 0 4mm"></div>'
     + (call ? '<div class="vb"><div class="h">The call</div><div class="c"><div class="v">' + e(S(call.rating)) + ' · target ₹' + n(call.target,2)
       + ' · price ₹' + n(call.price,2) + ' · ' + (call.upsidePct >= 0 ? '+' : '') + n(call.upsidePct,1) + '%</div>'
       + '<div class="lead" style="margin-top:2mm">' + (rn.available ? ((rn.verdict === 'beat' || rn.verdict === 'miss' || rn.verdict === 'in line')
@@ -2404,7 +2404,6 @@ function buildResultNote(p, lang){
   var hist = eqCallHistory(c); if(hist) out += S3('Rating and target history') + hist;
   var fp = figPriceTarget(c); if(fp) out += S3('Price against our target') + fp;
   var rc = eqRisksToCall(c); if(rc) out += S3('Risks to our call') + rc;
-  if(out) out += S3('Disclosures') + eqDisclosures(c, p);
   if(!out) out = S3('The quarter') + '<p class="mut">The research has no quarterly results yet. Bring the filed results with “Filed figures”, or update the research.</p>';
   var built = blocksFromBody(out);
   return packDoc(p, lang, { B: built.B, TITLES: built.TITLES, leadIn: leadIn, runHead: 'Result Note', docName: 'Result Note',
@@ -2420,7 +2419,7 @@ function buildTearSheetDoc(p, lang){
   var leadIn = '<div style="height:3mm"></div><div class="eyebrow en">Tear Sheet</div>'
     + '<h1 class="en" style="margin-top:1.5mm;font-size:14.3pt">' + EN(e(S(c.name) || S(c.symbol))) + '</h1>'
     + '<div class="mut" style="margin-top:1mm;font-size:7.9pt">' + e(S(c.symbol)) + (c.sector ? ' · ' + e(S(c.sector)) : '') + ' &nbsp;·&nbsp; ' + e(dmy(new Date().toISOString())) + '</div>'
-    + eqShareBanner() + (call ? '<div class="vb" style="margin-top:3mm"><div class="h">The call</div><div class="c"><div class="v">' + e(S(call.rating)) + ' · target ₹' + n(call.target,2)
+    + (call ? '<div class="vb" style="margin-top:3mm"><div class="h">The call</div><div class="c"><div class="v">' + e(S(call.rating)) + ' · target ₹' + n(call.target,2)
       + ' · price ₹' + n(call.price,2) + ' · ' + (call.upsidePct >= 0 ? '+' : '') + n(call.upsidePct,1) + '%</div>'
       + '<div class="lead" style="margin-top:2mm">Bear ₹' + n(call.bear,0) + ' · bull ₹' + n(call.bull,0) + '</div></div></div>' : '');
   if(th.length) out += S3('The case in three lines') + eqList(th);
@@ -2433,68 +2432,26 @@ function buildTearSheetDoc(p, lang){
   if(cat.length) out += S3('Catalysts') + tbl(['Event','When'], cat.map(function(x){ return { cells:[e(S(x.event)), e(S(x.expectedWindow))] }; }));
   var rk = arr(c.risks).slice(0, 3);
   if(rk.length) out += S3('Main risks') + eqList(rk.map(function(r){ return S(r.risk); }));
-  out += S3('Disclosures') + eqDisclosures(c, p);
   var built = blocksFromBody(out);
   return packDoc(p, lang, { B: built.B, TITLES: built.TITLES, leadIn: leadIn, runHead: 'Tear Sheet', docName: 'Tear Sheet',
-    shellTitle: (S(c.name) || S(c.symbol)) + ' — Tear Sheet', toc: false, noContents: true, seedPages: 3, maxPages: 3 });
+    shellTitle: (S(c.name) || S(c.symbol)) + ' — Tear Sheet', toc: false, noContents: true, seedPages: 2, maxPages: 2 });
 }
 
-/* Build 42. Tejas shares the reports with clients, friends and online, which
-   brings the SEBI (Research Analysts) Regulations, 2014 into play. The
-   disclosures follow Regulation 19 (interests, compensation, officer roles,
-   market making, use of AI tools), Regulation 20 (ratings defined with their
-   horizon and benchmark; a price graph once a rating is a year old) and
-   Regulation 21 (registration status), with the standard warnings. What only
-   the analyst can know — holdings, compensation, roles — comes from his own
-   declarations (Setup, and each company's box); nothing is presumed. */
-function eqPub(){ try{ return (typeof window !== 'undefined' && typeof window.eqPublisher === 'function') ? (window.eqPublisher() || {}) : {}; }catch(e){ return {}; } }
-function eqDecl(sym){ try{ return (typeof window !== 'undefined' && typeof window.eqConflicts === 'function') ? (window.eqConflicts(sym) || null) : null; }catch(e){ return null; } }
-function eqRegistered(pub){ var r = String(pub.raNumber || '').replace(/\s+/g, '').toUpperCase(); return /^INH\d{9}$/.test(r) || /^IN\/RA\/\d+/.test(r); }
-function eqShareBanner(){
-  var pub = eqPub();
-  if(eqRegistered(pub)) return '';
-  return '<div class="note" style="border-left:3px solid #B03A2E;padding-left:2.5mm;margin:0 0 3mm"><b>Not a SEBI-registered Research Analyst.</b> '
-    + 'Prepared for education and discussion. The ratings and targets are the application’s arithmetic on the stated assumptions, not a recommendation to buy, hold or sell.</div>';
-}
 function eqDisclosures(c, p){
-  var pub = eqPub(), reg = eqRegistered(pub), call = c.call, ph = c.priceHistory, fc = arr(c.filedCheck).slice(-1)[0];
-  var d = eqDecl(c.symbol) || {};
-  var yn = function(v, yes, no){ return v === true || v === 'yes' ? yes : v === false || v === 'no' ? no : '<span class="neg">Not declared.</span>'; };
+  var call = c.call, ph = c.priceHistory, fc = arr(c.filedCheck).slice(-1)[0];
   var all = []; try{ all = (typeof window !== 'undefined' && typeof window.allCalls === 'function') ? arr(window.allCalls()) : []; }catch(e){}
   var latest = {}; all.forEach(function(x){ latest[x.symbol] = x; });
   var dist = { Buy:0, Hold:0, Reduce:0, Sell:0 }; Object.keys(latest).forEach(function(k){ if(dist[latest[k].rating] != null) dist[latest[k].rating]++; });
   var tot = Object.keys(latest).length;
-  var hist = eqCallsFor(c.symbol), firstAt = hist.length ? new Date(hist[0].at) : null;
-  var yearOld = firstAt && (Date.now() - firstAt) > 365 * 864e5;
-  var who = S(pub.name) ? e(S(pub.name)) + (S(pub.entity) ? ', ' + e(S(pub.entity)) : '') : '<span class="neg">Analyst not named (Setup → Publisher).</span>';
-  var own = { none:'Neither the analyst nor associates held the company’s securities at the end of the preceding month.',
-    below1:'The analyst or associates held less than 1% of the company’s securities at the end of the preceding month.',
-    '1plus':'<b>The analyst or associates held 1% or more of the company’s securities at the end of the preceding month.</b>' }[d.ownership] || '<span class="neg">Not declared.</span>';
-  var rows = [
-    { cells:['Analyst', who + (S(pub.email) ? ' · ' + e(S(pub.email)) : '')] },
-    { cells:['Registration (Reg. 21)', reg ? 'SEBI Research Analyst, registration ' + e(S(pub.raNumber)) + (S(pub.raasb) ? '; RAASB membership ' + e(S(pub.raasb)) : '') + '.'
-      : '<b>Not registered with SEBI as a Research Analyst.</b> This document is for education and discussion and is not a research recommendation.'] },
-    { cells:['Rating key (Reg. 20(2))', 'Buy: target more than 15% above the price; Hold: −5% to +15%; Reduce: −15% to −5%; Sell: more than 15% below. Horizon twelve months. Benchmark: '
-      + e(S(pub.benchmark) || 'the absolute return to the target; the Nifty 500 is shown for context') + '.'] },
-    { cells:['Target', call ? 'Probability-weighted value of the bear, base and bull cases: ₹' + n(call.target,2) + ' against ₹' + n(call.price,2) + (S(call.researchedAt) ? ' (' + e(S(call.researchedAt)) + ')' : '') + '.' : 'No target: the research gave no price or no cases.'] },
-    { cells:['Price graph (Reg. 20(3))', yearOld ? 'A rating has been held for over a year: daily closes with the target and every rating change are in “Price against our target” and “Rating and target history”.'
-      : 'The rating is under a year old; the price graph and the rating history are shown for reference.'] },
-    { cells:['Rating distribution', tot > 1 ? 'Of the ' + tot + ' companies covered: Buy ' + dist.Buy + ', Hold ' + dist.Hold + ', Reduce ' + dist.Reduce + ', Sell ' + dist.Sell + '.' : tot === 1 ? 'This is the only company covered so far.' : 'Not available outside the app.'] },
-    { cells:['Financial interest (Reg. 19(i)(a))', S(d.financialInterest) ? e(S(d.financialInterest)) : (d.ownership ? 'None beyond the holding stated below.' : '<span class="neg">Not declared.</span>')] },
-    { cells:['Holding of 1% or more (Reg. 19(i)(b))', own] },
-    { cells:['Other material conflict (Reg. 19(i)(c))', S(d.otherConflict) ? e(S(d.otherConflict)) : (d.declaredAt ? 'None.' : '<span class="neg">Not declared.</span>')] },
-    { cells:['Compensation, past twelve months (Reg. 19(ii))', yn(d.compensation, 'Received from the company or a third party: ' + e(S(d.compensationNote) || 'see note'), 'None received from the company for any service, for managing or co-managing a public offer, for investment, merchant or brokerage banking, for other products or services, or in connection with this report.')] },
-    { cells:['Officer, director or employee (Reg. 19(iv))', yn(d.officer, 'The analyst has served the company as officer, director or employee.', 'The analyst has not served the company as officer, director or employee.')] },
-    { cells:['Market making (Reg. 19(v))', yn(d.marketMaking, 'The analyst or entity has been engaged in market making in its securities.', 'No market making in its securities.')] },
-    { cells:['Use of AI tools (Reg. 19(vii))', e(S(pub.aiUse) || 'An AI research tool gathered the information and drafted text under the analyst’s instructions; the application computed every score, value, rating and chart from it. Figures are checked against exchange filings where shown under “How the figures were checked”. The analyst is responsible for the content.')] },
-    { cells:['Dealing in this security (Reg. 16)', 'The analyst and associates do not deal in the company’s securities from 30 days before to 5 days after a report on it, nor against its recommendation.'] },
-    { cells:['Data', 'Figures from the research tool’s reply' + (fc ? ', checked against the company’s filing (' + e(S(fc.source)) + ')' : ', not yet checked against a filing') + '; prices from ' + e(S(ph && ph.source) || 'the price feed') + (ph && ph.asOf ? ' to ' + e(S(ph.asOf)) : '') + '.'] },
-    { cells:['Grievances', S(pub.grievance) ? e(S(pub.grievance)) : '<span class="neg">No grievance contact set (Setup → Publisher).</span>'] }
-  ];
-  return tbl(['Item','Statement'], rows)
-    + '<div class="note" style="margin-top:2mm">Investment in securities market are subject to market risks. Read all the related documents carefully before investing. '
-    + (reg ? 'Registration granted by SEBI, membership of the RAASB and certification from NISM in no way guarantee performance of the research analyst or provide any assurance of returns to investors. ' : '')
-    + 'Past performance is not indicative of future returns.</div>';
+  return tbl(['Item','Statement'], [
+    { cells:['Rating key', 'Buy: the target is more than 15% above the price. Hold: −5% to +15%. Reduce: −15% to −5%. Sell: more than 15% below. Ratings are by these bands only, on a twelve-month view.'] },
+    { cells:['Target', call ? 'The probability-weighted value of the bear, base and bull cases: ₹' + n(call.target,2) + ' against ₹' + n(call.price,2) + ' (' + e(S(call.researchedAt)) + ').' : 'No target: the research gave no price or no cases.'] },
+    { cells:['Rating distribution', tot > 1 ? 'Of the ' + tot + ' companies covered: Buy ' + dist.Buy + ', Hold ' + dist.Hold + ', Reduce ' + dist.Reduce + ', Sell ' + dist.Sell + '.'
+      : tot === 1 ? 'This is the only company covered so far.' : 'Not available outside the app.'] },
+    { cells:['Rating history', 'Every past rating and target for this company is in “Rating and target history”, where the application has recorded one.'] },
+    { cells:['Data', 'Figures are from the research tool’s reply' + (fc ? ', checked against the company’s filing (' + e(S(fc.source)) + ')' : ', not yet checked against a filing') + '; prices from ' + e(S(ph && ph.source) || 'the price feed') + (ph && ph.asOf ? ' to ' + e(S(ph.asOf)) : '') + '. Every figure is computed or re-derived by the application where it can be.'] },
+    { cells:['Use', 'Prepared with the Equity Analyst application for private research. It is not investment advice, not a recommendation and not an offer to buy or sell. Verify every figure against the annual report and exchange filings before acting.'] }
+  ]);
 }
 
 /* Build 43: what in the peer table is not like with like, and the inputs
@@ -2526,7 +2483,7 @@ function buildEventNote(p, lang){
   var leadIn = '<div style="height:3mm"></div><div class="eyebrow en">Event Note' + (ev ? ' &nbsp;·&nbsp; ' + e(S(ev.date)) : '') + '</div>'
     + '<h1 class="en" style="margin-top:1.5mm;font-size:14.3pt">' + EN(e(S(c.name) || S(c.symbol))) + '</h1>'
     + '<div class="mut" style="margin-top:1mm;font-size:7.9pt">' + e(S(c.symbol)) + ' &nbsp;·&nbsp; ' + e(dmy(new Date().toISOString())) + '</div>'
-    + '<div style="height:.9mm;background:var(--accent);width:22mm;margin:3mm 0 4mm"></div>' + eqShareBanner()
+    + '<div style="height:.9mm;background:var(--accent);width:22mm;margin:3mm 0 4mm"></div>'
     + (ev ? '<div class="vb"><div class="h">' + e(S(ev.type) || 'Event') + '</div><div class="c"><div class="v">' + e(S(ev.headline)) + '</div>'
       + (call ? '<div class="lead" style="margin-top:2mm">The call: ' + e(S(call.rating)) + ', target ₹' + n(call.target,2) + ' against ₹' + n(call.price,2) + '. Changes the case: ' + e(S(ev.changesTheCase) || 'not said') + '.</div>' : '') + '</div></div>' : '');
   if(ev){
@@ -2541,7 +2498,6 @@ function buildEventNote(p, lang){
     var older = arr(c.events).slice(0, -1).reverse();
     if(older.length) out += S3('Earlier events') + tbl(['Date','Type','Event'], older.map(function(x){ return { cells:[e(S(x.date)), e(S(x.type)), e(S(x.headline))] }; }));
   } else out += S3('No event yet') + '<p class="mut">Copy the event prompt from the company’s box, and import the reply.</p>';
-  out += S3('Disclosures') + eqDisclosures(c, p);
   var built = blocksFromBody(out);
   return packDoc(p, lang, { B: built.B, TITLES: built.TITLES, leadIn: leadIn, runHead: 'Event Note', docName: 'Event Note',
     shellTitle: (S(c.name) || S(c.symbol)) + ' — Event Note', toc: false, noContents: true, seedPages: 3, maxPages: 3 });
@@ -2556,7 +2512,7 @@ function buildDeck(p, lang){
   var slide = function(t, body){ return '<section class="sl"><div class="sh">' + nm + '</div><h2>' + t + '</h2><div class="sb">' + body + '</div><div class="sf">' + e(dmy(new Date().toISOString())) + '</div></section>'; };
   var out = '<section class="sl s1"><div class="big">' + nm + '</div><div class="sub">' + e(S(c.symbol)) + (c.sector ? ' · ' + e(S(c.sector)) : '') + '</div>'
     + (call ? '<div class="callx">' + e(S(call.rating)) + ' · target ₹' + n(call.target,2) + ' · ' + (call.upsidePct >= 0 ? '+' : '') + n(call.upsidePct,1) + '%</div>' : '')
-    + eqShareBanner() + '</section>';
+    + '</section>';
   out += slide('The case', eqList(arr(c.thesis).slice(0, 4)));
   out += slide('The numbers', tbl([e(moneyUnit(p) || '')].concat(ann.map(function(r){ return e(S(r.period)); })),
     [['Revenue','revenue'],['EBITDA','ebitda'],['Net profit','netProfit'],['EPS (₹)','epsDiluted']].map(function(d){
@@ -2564,7 +2520,7 @@ function buildDeck(p, lang){
   out += slide('What it is worth', (typeof figFootball === 'function' ? figFootball(c) : '') + (call ? '<p>Bear ₹' + n(call.bear,0) + ' · base · bull ₹' + n(call.bull,0) + '; weighted target ₹' + n(call.target,2) + '.</p>' : ''));
   out += slide('What could go wrong, and what to watch', '<div class="two"><div><b>Risks</b>' + eqList(arr(c.risks).slice(0, 4).map(function(r){ return S(r.risk); })) + '</div><div><b>Catalysts</b>'
     + eqList(arr(c.catalysts).slice(0, 4).map(function(x){ return S(x.event) + (S(x.expectedWindow) ? ' (' + S(x.expectedWindow) + ')' : ''); })) + '</div></div>'
-    + '<div class="disc">' + (eqRegistered(eqPub()) ? 'SEBI Research Analyst ' + e(S(eqPub().raNumber)) + '. ' : 'Not a SEBI-registered Research Analyst; for discussion only. ') + 'Investment in securities market are subject to market risks. Full disclosures in the research report.</div>');
+    + '<div class="disc">' + e(L('en','footnote')) + '</div>');
   var css = '@page{size:A4 landscape;margin:0}html,body{margin:0;background:#e9e9e9;font-family:Inter,Arial,sans-serif;color:#1b2a3a}'
     + '.sl{box-sizing:border-box;width:100%;max-width:1100px;aspect-ratio:16/9;margin:14px auto;background:#fff;padding:4% 5%;position:relative;page-break-after:always;break-after:page;overflow:hidden}'
     + '.sl h2{font-size:clamp(18px,3.2vw,34px);margin:.4em 0 .6em;color:#14385f}.sb{font-size:clamp(12px,1.6vw,18px);line-height:1.45}'
@@ -2651,7 +2607,7 @@ function buildCompany(p, lang){
     + eqComment(c, 'price') + eqComment(c, 'ownership');
   /* Build 37: the summary a broker's report opens with. */
   var invS = eqInvestmentSummary(c, p);
-  if(invS) out += S3('Investment summary') + eqShareBanner() + invS;
+  if(invS) out += S3('Investment summary') + invS;
   /* Build 42. */
   var fpt = figPriceTarget(c); if(fpt) out += S3('Price against our target') + fpt;
   var chs = eqCallHistory(c); if(chs) out += S3('Rating and target history') + chs;

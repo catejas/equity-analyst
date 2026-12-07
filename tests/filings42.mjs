@@ -1,6 +1,8 @@
-/* Build 42: the SEBI disclosures, the filings fetcher, and the Scenario
- * drivers on real replies. BEL is Tejas's real reply of 27-11-2026; the
- * publisher, declarations and XBRL are TEST values. */
+/* Build 42, revised in build 44: the reports are for academic study and
+ * private circulation, not SEBI research, so build 42's SEBI material is gone
+ * and the footnote disclaimer carries every page as before. Also the filings
+ * fetcher and the Scenario drivers on real replies. BEL is Tejas's real reply
+ * of 27-11-2026; the XBRL is TEST data. */
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
@@ -15,33 +17,24 @@ const bel = () => JSON.parse(fs.readFileSync(REAL + '/bel-company-27-11-2026.jso
 
 const w = new JSDOM('<!doctype html><body></body>').window;
 w.EQ = { scoring: await import(ROOT + '/src/core/scoring.js'), indicators: await import(ROOT + '/src/core/indicators.js') };
-let PUB = {}, DECL = {};
-w.eqPublisher = () => PUB;
-w.eqConflicts = (s) => DECL[s] || null;
 const sb = { window: w, document: w.document, navigator: { language: 'en-IN' }, console }; sb.self = sb; sb.globalThis = sb; vm.createContext(sb);
 vm.runInContext(fs.readFileSync(ROOT + '/charts.js', 'utf8'), sb); vm.runInContext(fs.readFileSync(ROOT + '/render.js', 'utf8'), sb);
 const txt = (h) => h.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const d0 = bel(), b0 = buildReport(d0);
 const P = { meta: { sector: d0.run.sector }, report: b0.report, warnings: b0.warnings, companyIndex: 0, standalone: true };
 
-console.log('\nNot registered, nothing declared');
-let t = txt(sb.window.EQDocs.buildCompany(P, 'en'));
-ok('the report says, up front, it is not from a SEBI-registered Research Analyst', /Not a SEBI-registered Research Analyst\. Prepared for education/.test(t));
-ok('the disclosures say so too, and flag what is not declared', /Not registered with SEBI as a Research Analyst/.test(t) && /Not declared/.test(t) && /Analyst not named/.test(t));
-ok('ratings are defined with horizon and benchmark (Reg. 20(2))', /Rating key \(Reg\. 20\(2\)\).{0,80}Buy: target more than 15% above/.test(t) && /Horizon twelve months/.test(t));
-ok('use of AI tools is stated (Reg. 19(vii))', /Use of AI tools \(Reg\. 19\(vii\)\)/.test(t) && /AI research tool gathered/.test(t));
-ok('the dealing window (Reg. 16) and the standard warning', /30 days before to 5 days after/.test(t) && /Investment in securities market are subject to market risks/.test(t));
-
-console.log('\nRegistered, with declarations');
-PUB = { name: 'TEST Analyst', entity: 'TEST & Associates', raNumber: 'INH000012345', raasb: 'RAASB-TEST', email: 'test@example.com', grievance: 'TEST officer, grievance@example.com' };
-DECL = { BEL: { ownership: 'none', compensation: 'no', officer: 'no', marketMaking: 'no', declaredAt: '2026-12-07T00:00:00Z' } };
-t = txt(sb.window.EQDocs.buildCompany(P, 'en'));
-ok('no "not registered" banner', !/Not a SEBI-registered Research Analyst/.test(t));
-ok('registration, RAASB membership and the SEBI guarantee warning are printed', /registration INH000012345; RAASB membership RAASB-TEST/.test(t) && /Registration granted by SEBI, membership of the RAASB and certification from NISM in no way guarantee/.test(t));
-ok('the declarations are printed (holding, compensation, officer, market making)', /Neither the analyst nor associates held/.test(t) && /None received from the company/.test(t) && /has not served the company/.test(t) && /No market making/.test(t) && !/Not declared/.test(t));
-const note = txt(sb.window.EQDocs.buildResultNote(P, 'en')), tear = txt(sb.window.EQDocs.buildTearSheetDoc(P, 'en'));
-ok('the result note and the tear sheet carry the disclosures', /Disclosures/i.test(note) && /INH000012345/.test(note) && /INH000012345/.test(tear));
-ok('no NaN or undefined', !/\bNaN\b|\bundefined\b/.test(t + note + tear));
+console.log('\nNo SEBI material; the footnote on every document');
+const docs = { report: sb.window.EQDocs.buildCompany(P, 'en'), note: sb.window.EQDocs.buildResultNote(P, 'en'), tear: sb.window.EQDocs.buildTearSheetDoc(P, 'en'),
+  event: sb.window.EQDocs.buildEventNote(P, 'en'), deck: sb.window.EQDocs.buildDeck(P, 'en') };
+const all = Object.values(docs).map(txt).join(' ');
+ok('no Research Analyst banner, registration rows or regulation numbers', !/Research Analyst|Reg\. (16|19|20|21)|RAASB|INH0|Not declared|Analyst not named/.test(all));
+ok('no "dealing window" or SEBI risk-warning boilerplate', !/30 days before to 5 days after|Investment in securities market are subject/.test(all));
+const foot = /prepared solely for academic and private circulation purposes/;
+ok('the footnote disclaimer is on the report, result note, tear sheet and event note', ['report','note','tear','event'].every((k) => foot.test(txt(docs[k]))));
+ok('and on the slides', foot.test(txt(docs.deck)));
+ok('the report keeps its Disclosures table (rating key, target, use)', /Rating key.{0,40}Buy: the target is more than 15% above/.test(txt(docs.report)) && /not investment advice, not a recommendation/.test(txt(docs.report)));
+ok('the tear sheet is back to two pages, with no Disclosures section', (docs.tear.match(/class="page/g) || []).length <= 2 && !/Disclosures/i.test(txt(docs.tear)));
+ok('no NaN or undefined', !/\bNaN\b|\bundefined\b/.test(all));
 
 console.log('\nThe Scenario page on a real reply');
 const bv = SC.baseValues(bel().companies[0]);
