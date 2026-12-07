@@ -53,8 +53,8 @@ ok('Top 3 company boxes use the same folded reports', /<details class="fold docf
 console.log('\nSetup');
 await p.click('nav button[data-tab="setup"]'); await p.waitForTimeout(400);
 const heads = await p.evaluate(() => [...document.querySelectorAll('#tab-setup > .card > h2')].map((h) => h.textContent.trim()));
-ok('the six headings, in his order', heads.join(' | ') === 'Filed Financial Statements | Market Price Historical Data | Company And ISIN Library | Data And Privacy | API Key | How To Install Application', heads.join(' | '));
-ok('Back Up And Restore sits inside Data And Privacy, with Erase', await p.evaluate(() => { const c = document.getElementById('backupBox'); return /Data And Privacy/.test(c.querySelector('h2').textContent) && !!c.querySelector('#btnBackup') && !!c.querySelector('#btnWipe') && !!c.querySelector('#btnRestore'); }));
+ok('the six headings, in his order', heads.join(' | ') === 'Filed Financial Statements | Market Price Historical Data | Company & ISIN Library | Data & Privacy | API Key | How to Install Application', heads.join(' | '));
+ok('Back Up & Restore sits inside Data & Privacy, with Erase', await p.evaluate(() => { const c = document.getElementById('backupBox'); return /Data & Privacy/.test(c.querySelector('h2').textContent) && /Back Up & Restore/.test(c.querySelector('h3').textContent) && !!c.querySelector('#btnBackup') && !!c.querySelector('#btnWipe') && !!c.querySelector('#btnRestore'); }));
 ok('no IPO or RHP wording left in the footer', await p.evaluate(() => !/RHP|SEBI-registered adviser/.test(document.querySelector('#tab-setup .footer').textContent)));
 const bk = await p.evaluate(() => { localStorage.setItem('eq.key', 'sk-ant-TEST'); localStorage.setItem('eq.bharatKey', 'bsk_TEST'); localStorage.setItem('eq.ghToken', 'github_pat_TEST'); return JSON.stringify(backupObject().settings); });
 ok('a backup carries no API key, price key or GitHub token', !/sk-ant-TEST|bsk_TEST|github_pat_TEST/.test(bk));
@@ -65,23 +65,22 @@ for (const tab of ['sector', 'company', 'solo', 'scenario', 'score', 'setup']) {
   await p.click(`nav button[data-tab="${tab}"]`); await p.waitForTimeout(400);
   await p.evaluate(() => { document.querySelectorAll('.card[data-fold]').forEach((c) => setFold(c.getAttribute('data-fold'), true)); });
   await p.waitForTimeout(150);
+  /* Build 48 rule: each word capitalised, "and" as "&", "to" lowercase (except first). */
   const found = await p.evaluate((tab) => {
     const out = [];
     document.querySelectorAll(`#tab-${tab} h2, #tab-${tab} h3, #tab-${tab} details > summary`).forEach((h) => {
-      if (!h.offsetParent) return;
-      const c = h.cloneNode(true); c.querySelectorAll('.tag,.fs-r,.rank-badge,select,.fsbar').forEach((x) => x.remove());
-      const live = document.createElement('div'); live.style.cssText = getComputedStyle(h).cssText; document.body.appendChild(live);
-      const tt = getComputedStyle(h).textTransform; live.remove();
+      if (!h.offsetParent || h.closest('.fsteps')) return;
+      const c = h.cloneNode(true); c.querySelectorAll('.tag,.fs-r,.rank-badge,select,.fsbar,small,button').forEach((x) => x.remove());
       const text = c.textContent.replace(/\s+/g, ' ').trim();
-      const words = text.match(/[A-Za-z][A-Za-z'’-]*/g) || [];
-      const lower = words.filter((w) => w[0] === w[0].toLowerCase());
-      if (lower.length && tt !== 'capitalize') out.push(tab + ': "' + text.slice(0, 50) + '"');
+      const words = text.match(/[A-Za-z][A-Za-z'’]*/g) || [];
+      const wrong = words.filter((w, i) => (w === 'to' ? i === 0 : w === 'To' ? i > 0 : /^and$/i.test(w) || w[0] === w[0].toLowerCase()));
+      if (wrong.length) out.push(tab + ': "' + text.slice(0, 50) + '" (' + wrong.join(',') + ')');
     });
     return out;
   }, tab);
   bad.push(...found);
 }
-ok('every heading shows each word capitalised', bad.length === 0, bad.slice(0, 6).join(' | '));
+ok('every heading: each word capitalised, & for and, to in lowercase', bad.length === 0, bad.slice(0, 6).join(' | '));
 
 ok('no page errors', errs.length === 0, errs.join(' | '));
 await b.close();

@@ -2345,7 +2345,14 @@ function eqEstimateTrail(c){
   var rows = t.rows.map(function(x){ return { cells:[e(String(dmy(x.at)).slice(0, 10)), e(S(x.rating)), '₹' + n(x.target,2)]
     .concat(x.cells.map(function(k){ return k.eps == null ? '&mdash;' : '₹' + n(k.eps,2) + pc(k.changePct); })) }; }).reverse();
   var dr = arr(t.drift).filter(function(d){ return d.changePct != null; });
-  return tbl(['Date','Rating','Target'].concat(t.years.map(function(y){ return 'EPS ' + e(y) + 'E'; })), rows, { num:[2].concat(t.years.map(function(_, i){ return 3 + i; })) })
+  /* Build 48: the same trail drawn, once there are two versions to join. */
+  var K = CH_(), chart = '';
+  if(K && t.rows.length >= 2){
+    chart = K.lines({ title:(S(c.name) || S(c.symbol)) + ': our EPS estimates, version by version', source:'Driver model of each saved version; computed by the application',
+      categories:t.rows.map(function(x){ return String(dmy(x.at)).slice(0, 10); }), unit:'₹ a share', yFmt:function(v){ return n(v,0); },
+      series:t.years.map(function(fy, j){ return { name:'FY' + String(fy).replace(/^FY/, '') + 'E', values:t.rows.map(function(x){ return x.cells[j].eps; }) }; }) });
+  }
+  return chart + tbl(['Date','Rating','Target'].concat(t.years.map(function(y){ return 'EPS ' + e(y) + 'E'; })), rows, { num:[2].concat(t.years.map(function(_, i){ return 3 + i; })) })
     + '<div class="mut" style="margin-top:1.5mm">The driver model’s earnings per share in each version of the research, newest first; in brackets, the change from the version before.'
     + (dr.length ? ' Since the first version: ' + dr.map(function(d){ return e(d.fy) + 'E ' + (d.changePct >= 0 ? '+' : '') + n(d.changePct,1) + '%'; }).join(', ') + '.' : '') + '</div>';
 }
@@ -2854,7 +2861,7 @@ function buildCompany(p, lang){
   /* Build 45: residual income, on the driver model's earnings. */
   var rio = eqResidual(c);
   if(rio) out += S3('Value on what the book earns: residual income') + rio;
-  out += S3('Valuation scenarios') + figFootball(c) + eqScenarios(c, lang);
+  out += S3('Valuation scenarios') + figFootball(c) + figRiskReward(c) + eqScenarios(c, lang);
   out += eqComment(c, 'valuation');
   /* How the discount rate was built, how the parts sum, and what the price
      already assumes — beside the scenarios they qualify. */
@@ -3119,7 +3126,7 @@ function buildCompanyExec(p, lang){
 
   /* 05 — valuation, the range and where the price sits in it */
   if(c.valuation){
-    out += S3('Valuation') + figFootball(c) + eqScenarios(c, lang);
+    out += S3('Valuation') + figFootball(c) + figRiskReward(c) + eqScenarios(c, lang);
   }
 
   /* 06 — the technical panel, the headline readings only */
@@ -3893,6 +3900,31 @@ function eqResidual(c){
           (r.residual < 0 ? '<span class="neg">' + n(r.residual,2) + '</span>' : n(r.residual,2)), n(r.presentValue,2)] }; }), { num:[1,2,3,4,5,6] })
     + '<div class="mut" style="margin-top:1.5mm">' + e(S(ri.formula)) + '. Book ₹' + n(ri.bookPerShare,2) + ' + forecast years ₹' + n(ri.sumPresentValue,2)
     + ' + beyond ₹' + n(ri.terminal,2) + ' = ₹' + n(ri.value,2) + '. Earnings per share are the driver model’s.</div>';
+}
+
+/* Build 48: risk and reward. Each valuation case as a move from today's price,
+   with its probability, and the probability-weighted target beside them:
+   how far down the bear case is against how far up the bull case is. */
+function figRiskReward(c){
+  var K=CH_(); if(!K||!c) return '';
+  var v=c.valuation||{}, p=v.currentPrice, sc=arr(v.scenarios);
+  if(!(typeof p==='number'&&p>0)||!sc.length) return '';
+  var by={}; sc.forEach(function(s){ if(typeof s.fairValue==='number') by[s.scenario]=s; });
+  var keys=['bear','base','bull'].filter(function(k){ return by[k]; });
+  if(keys.length<2) return '';
+  var pr=function(s){ var q=s.probability; return typeof q==='number' ? (q>1?q:q*100) : null; };
+  var cats=keys.map(function(k){ var q=pr(by[k]); return k.charAt(0).toUpperCase()+k.slice(1)+(q!=null?' ('+n(q,0)+'%)':''); });
+  var vals=keys.map(function(k){ return (by[k].fairValue/p-1)*100; });
+  var call=c.call;
+  if(call&&typeof call.target==='number'){ cats.push('Weighted target'); vals.push((call.target/p-1)*100); }
+  var down=by.bear?(by.bear.fairValue/p-1)*100:null, up=by.bull?(by.bull.fairValue/p-1)*100:null;
+  var ratio=(down!=null&&down<0&&up!=null&&up>0)?up/-down:null;
+  return K.columns({ title:(S(c.name)||S(c.symbol))+': risk and reward from ₹'+n(p,2),
+    source:'Valuation cases from the research; moves and the weighted target computed by the application',
+    unit:'% from today’s price', xTitle:'Case (probability)', yFmt:function(x){ return n(x,0); },
+    vFmt:function(x){ return (x>0?'+':'')+n(x,1)+'%'; }, categories:cats,
+    series:[{ name:'Move to the case’s value', values:vals }],
+    note: ratio!=null ? 'The bull case is '+n(ratio,1)+'× as far up as the bear case is down.' : (down!=null&&down>=0 ? 'Even the bear case is above today’s price.' : 'The bull case is not above today’s price.') });
 }
 
 function figFootball(c){

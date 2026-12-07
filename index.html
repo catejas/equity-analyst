@@ -90,9 +90,32 @@ nav button.on{background:var(--grad-gold);border-color:transparent;color:var(--g
 /* Build 47: folding boxes. A card with data-fold folds to its heading and a
    one-line summary; a details.fold folds a section inside a box. Headings
    are in Title Case everywhere, enforced here so a new one cannot slip. */
-.card h2,.card h3,h2,details>summary,.depth .dh>span,.docrow .dn,.doc-name,.pill .hd .nm,.ln .r1 .n,.scn-lab,.cosecbar h2{text-transform:capitalize;}
-.fsteps>summary,details>summary .fs-r,details>summary .tag{text-transform:none;}
-.card h2 .tag,.card h2 .rank-badge,.doc-name small{text-transform:none;}
+/* Build 48: Sectors. */
+.verline{display:flex;align-items:center;gap:10px;margin-top:10px;}
+.verline label{margin:0;flex:0 0 auto;}
+.verline .selwrap{flex:1;}
+.verline select{padding-top:8px;padding-bottom:8px;font-size:13px;}
+#finderTable .fnote{display:none;}
+#finderTable tr.shownote .fnote{display:block;}
+#finderTable .finfo{display:inline-block;margin-left:5px;width:16px;height:16px;border-radius:50%;border:1px solid var(--line);
+  font:700 10px/14px Georgia,serif;text-align:center;color:var(--ink3);cursor:pointer;vertical-align:1px;}
+/* Build 48: Scenario. */
+.scn-bar{position:sticky;top:var(--hdrh,0px);z-index:20;margin:12px -4px 0;padding:10px 12px;border-radius:12px;
+  background:var(--surf);border:1px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.08);}
+.scn-bar .sv{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
+.scn-bar .sp{font-size:12.5px;color:var(--ink3);}
+.scn-bar .up{color:var(--green,#2e7d32);font-weight:700;} .scn-bar .dn{color:var(--red);font-weight:700;}
+.scn-presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;}
+.scn-presets .btn{margin:0;}
+.scn-presets .btn.on{background:var(--grad-gold);color:#1b1b1b;border-color:transparent;}
+.scn-help{display:none;} .scn-drv.help .scn-help{display:block;}
+.scn-i{margin-left:6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--surf);
+  font:700 12px/20px Georgia,serif;color:var(--ink3);padding:0;cursor:pointer;flex:0 0 auto;}
+.scn-top{display:flex;align-items:center;}
+.scn-top .scn-lab{flex:1;}
+.scn-chg{margin:10px 0 0;padding:9px 12px;border-left:3px solid var(--gold);background:var(--surf);border-radius:8px;font-size:12.5px;}
+.scn-chg ul{margin:4px 0 0 16px;padding:0;}
+/* Build 48: heading case is set by appHeadCase() (each word capitalised, "and" as &, "to" lowercase), which CSS cannot do. */
 .card.foldable>h2{cursor:pointer;user-select:none;-webkit-user-select:none;}
 .card.foldable>h2::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink3);
   border-bottom:2px solid var(--ink3);transform:rotate(45deg);transition:transform .18s;flex:0 0 auto;margin-right:3px;}
@@ -460,6 +483,8 @@ input[type=range].scn-range:disabled{ opacity:.4; }
 .rvthin b{color:var(--ink);}
 
 /* ---- score card: one collapsible card per scoring model ---- */
+/* Build 48: four tiles, two by two. */
+.tiles3.tiles4{grid-template-columns:1fr 1fr;}
 .tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px;}
 .tiles3 .t{background:var(--surf2);border:1px solid var(--line);border-radius:12px;padding:9px 10px;}
 .tiles3 .t .k{font-size:.7rem;color:var(--mut);text-transform:none;}
@@ -672,7 +697,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="07-12-2026.47";</script>
+<script>window.APP_BUILD="07-12-2026.48";</script>
 </head>
 <body>
 
@@ -715,8 +740,8 @@ body.previewing{overflow:hidden;}
     shortlist: government policy and Budgets, global and regional trends, money flows and risks.
     The app scores all seven pillars and names the Top 3.</p></details>
     <div id="finderSteps"></div>
-    <label for="finderVer">Version</label>
-    <div class="selwrap"><select id="finderVer" disabled><option value="">— no saved screen —</option></select></div>
+    <div class="verline"><label for="finderVer">Version</label>
+    <div class="selwrap"><select id="finderVer" disabled><option value="">— no saved screen —</option></select></div></div>
     <div class="grid4" style="margin-top:11px;">
       <button class="btn sm pri" id="btnFinderRun" style="margin:0;">Find Sectors</button>
       <button class="btn sm" id="btnFinderUpdate" style="margin:0;" disabled>Update</button>
@@ -767,6 +792,8 @@ body.previewing{overflow:hidden;}
 
   <!-- Build 42: the coverage at a glance — alerts, every company's call, and the score. -->
   <div class="card runbox" id="coverageBox"></div>
+  <!-- Build 48: companies followed before they are researched. -->
+  <div class="card runbox" id="watchBox" data-fold="watch"></div>
 
   <div id="coBoxes"></div>
 
@@ -949,24 +976,29 @@ body.previewing{overflow:hidden;}
      generates the report on whatever was chosen. A report built here says at
      the top which assumptions it is standing on. -->
 <section id="tab-scenario" class="hidden">
-  <div class="card">
+  <!-- Build 48 (Tejas approved the redesign, 07-12-2026): the answer at the top
+       and in view while the sliders move; presets in one row; the drivers in
+       two folds; what was changed listed; the reports folded. -->
+  <div class="card" id="scnCard">
     <h2>Scenario</h2>
-    <p class="hint">Move an assumption and the valuation is rebuilt on it — the same engine,
+    <details class="fold" data-fold="scn:about"><summary>About Scenario</summary><div class="fold-body">
+    <p class="hint" style="margin:0;">Move an assumption and the valuation is rebuilt on it — the same engine,
     the same arithmetic, a different premise. The research's own figures are never overwritten;
-    Reset returns to them. Generate the report from here and it carries the assumptions you
-    chose, stated on the page.</p>
+    Research returns to them. Generate the reports from here and they carry the assumptions you
+    chose, stated on the page.</p></div></details>
 
     <label for="scnCompany">Company</label>
     <div class="selwrap"><select id="scnCompany"><option value="">&mdash; none imported &mdash;</option></select></div>
 
-    <div id="scnBase" class="note" style="margin-top:10px;"></div>
-    <div id="scnDrivers"></div>
-    <div id="scnResult"></div>
-
-    <div class="grid2" style="margin-top:12px;">
-      <button class="btn sm" id="btnScnReset" style="margin:0;">Reset to the research</button>
-      <button class="btn sm" id="btnScnPreset" style="margin:0;">Bear case</button>
+    <div id="scnResult" class="scn-bar"></div>
+    <div class="scn-presets" role="group" aria-label="Presets">
+      <button class="btn sm" id="btnScnReset" data-preset="research">Research</button>
+      <button class="btn sm" id="btnScnPreset" data-preset="bear">Bear</button>
+      <button class="btn sm" id="btnScnBull" data-preset="bull">Bull</button>
     </div>
+    <div id="scnBase" class="hint" style="margin:8px 2px 0;"></div>
+    <div id="scnDrivers"></div>
+    <div id="scnChanged"></div>
     <div id="scnDocs"></div>
     <div id="scnMsg" class="note" style="margin-top:8px;"></div>
   </div>
@@ -975,29 +1007,35 @@ body.previewing{overflow:hidden;}
 <section id="tab-score" class="hidden">
   <div class="card">
     <h2>Score Card</h2>
+    <!-- Build 48 (approved redesign): one picker, the company; its sector study
+         is found from it and shown in a fold; the explanation and the report
+         fold; the tiles carry the rating and target. -->
+    <details class="fold" data-fold="sc:about"><summary>How It Is Scored</summary><div class="fold-body">
+    <p class="note" id="scNameNote" style="margin:0;">Each of the 52 components is scored against a written
+    anchor. Tap a section to see every line, the points it earned against the points it
+    carries, the band it was placed in and the evidence behind it.</p></div></details>
 
-    <label for="scSector">Sector / Sub-sector Research</label>
-    <div class="selwrap"><select id="scSector"><option value="">— none imported —</option></select></div>
-
-    <label for="scCompany" style="margin-top:10px;">Company research</label>
+    <label for="scCompany" style="margin-top:12px;">Company</label>
     <div class="selwrap"><select id="scCompany"><option value="">— none imported —</option></select></div>
 
-    <p class="note" id="scNameNote">Each of the 52 components is scored against a written
-    anchor. Tap a section to see every line, the points it earned against the points it
-    carries, the band it was placed in and the evidence behind it.</p>
+    <details class="fold" data-fold="sc:study"><summary>Sector Study<span class="fs-r" id="scStudyName">—</span></summary><div class="fold-body">
+    <label for="scSector" style="margin-top:0;">Sector / Sub-sector Research</label>
+    <div class="selwrap"><select id="scSector"><option value="">— none imported —</option></select></div>
+    <p class="hint" style="margin:6px 0 0;">Follows the company chosen above. Change it only to see another study’s Top 3.</p></div></details>
 
-    <div class="doc-row" style="margin-top:12px;">
+    <details class="fold docfold" data-fold="sc:docs"><summary>Reports<span class="fs-r">Score Card</span></summary><div class="fold-body">
+    <div class="doc-row">
       <span class="doc-name">Score Card<small id="scDocName">every rating with its anchor</small></span>
       <button class="ico ico-pdf" data-doc="score" data-act="make" aria-label="Generate Score Card">PDF</button>
       <button class="ico ico-sh" data-doc="score" data-act="share" aria-label="Share Score Card">&#8682;</button>
-    </div>
+    </div></div></details>
     <div id="scDocMsg" class="note" style="margin-top:8px;"></div>
 
     <input id="scName" hidden><span id="scPanel" hidden></span>
     <button id="btnScPick" hidden></button><select id="scCo" hidden></select>
 
     <div id="scImport" class="note hidden"></div>
-    <div id="scTiles" class="tiles3"></div>
+    <div id="scTiles" class="tiles3 tiles4"></div>
     <div id="sheet"></div>
 
     <div class="total" hidden>
@@ -1049,7 +1087,7 @@ body.previewing{overflow:hidden;}
   </div>
 
   <div class="card">
-    <h2>Company And ISIN Library</h2>
+    <h2>Company &amp; ISIN Library</h2>
     <p class="hint">The price API is keyed by ISIN, not by ticker. This library is the app's own —
     fetched from the exchange master and kept on this device. It is never asked for in a prompt and
     never travels in a payload.</p>
@@ -1101,10 +1139,10 @@ body.previewing{overflow:hidden;}
   </div>
 
   <div class="card" id="backupBox">
-    <h2>Data And Privacy</h2>
+    <h2>Data &amp; Privacy</h2>
     <p class="hint">Everything lives on this device: your research, the Sector Finder screens, your weights, review notes,
     the record of calls, keys and settings. There is no backend and no analytics.</p>
-    <h3 style="margin:10px 0 4px;font-size:14px;">Back Up And Restore</h3>
+    <h3 style="margin:10px 0 4px;font-size:14px;">Back Up &amp; Restore</h3>
     <p class="hint">Back everything up as one file; restore it here or on another device. Keys and tokens are left out of the file.</p>
     <div class="grid2"><button class="btn sm pri" id="btnBackup" style="margin:0;">Back up everything</button>
     <button class="btn sm" id="btnRestore" style="margin:0;">Restore from a file</button></div>
@@ -1178,7 +1216,7 @@ body.previewing{overflow:hidden;}
   </div>
 
   <div class="card">
-    <h2>How To Install Application</h2>
+    <h2>How to Install Application</h2>
     <p class="hint" id="installHint">Add this page to your home screen to get an app icon and a full-screen, address-bar-free experience.</p>
     <button class="btn sm" id="btnInstall" style="display:none;">Install app</button>
     <div class="warn"><b>Android (Chrome):</b> tap &#8942; menu &rarr; <b>Add to Home screen</b> &rarr; Install.<br><br>
@@ -1494,6 +1532,41 @@ function setPending(kind){
    It used to rebuild from the form, which reads the standalone company box, so
    pressing Research on rank 2 and then tapping a tool sent the standalone
    company instead. The prompt is never derived here. */
+/* Build 48: Tejas's heading rule, 07-12-2026: the first letter of each word
+   a capital, "and" written as "&", and "to" kept lowercase ("Data & Privacy",
+   "How to Install Application"). Applied to the text of every heading on every
+   page, after every redraw; acronyms (ISIN, PDF) are left as they are. */
+var HEAD_SEL = '.card h2, .card h3, h2, details > summary, .depth .dh > span, .docrow .dn, .doc-name, .pill .hd .nm, .ln .r1 .n, .scn-lab, .fsmore';
+var HEAD_SKIP = '.tag, .fs-r, .rank-badge, small, select, option, input, button, textarea, .fsbar, .scn-val, .sc, .cv, .of, .v';
+function headCase(t){
+  var first = true;
+  return String(t).replace(/[A-Za-z][A-Za-z'’]*/g, function(w, at, all){
+    var lo = w.toLowerCase(), was = first; first = false;
+    if(lo === 'and') return '&';
+    if(lo === 'to' && !was) return 'to';
+    /* A word after an apostrophe or a hyphen-joined tail is left alone. */
+    if(at > 0 && /['’]/.test(all.charAt(at - 1))) return w;
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  });
+}
+function appHeadCase(root){
+  (root || document).querySelectorAll(HEAD_SEL).forEach(function(h){
+    if(h.closest('#importCard textarea, .fsteps > summary') && !h.classList.contains('fsmore')) return;
+    var walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT, null), n, list = [];
+    while((n = walk.nextNode())) list.push(n);
+    var first = true;
+    list.forEach(function(tn){
+      var p = tn.parentNode;
+      if(p && p !== h && p.closest && p.closest(HEAD_SKIP) && h.contains(p.closest(HEAD_SKIP))) return;
+      if(!/[A-Za-z]/.test(tn.nodeValue)) return;
+      var v = headCase(tn.nodeValue);
+      if(!first) v = v.replace(/^(\s*)To\b/, '$1to');
+      first = false;
+      if(v !== tn.nodeValue) tn.nodeValue = v;
+    });
+  });
+}
+window.headCase = headCase; window.appHeadCase = appHeadCase;
 /* Build 47: is a reply the one already saved? The app's own notes on a saved
    record (the daily cross-check against published statements) are not part
    of the research, so they must not make an identical reply look new. */
@@ -1521,6 +1594,7 @@ function applyFolds(root){
     var want = foldIsOpen(d.getAttribute('data-fold'));
     if(d.open !== want){ d.__sync = true; d.open = want; }
   });
+  try{ appHeadCase(root); }catch(e){}
 }
 function setFold(key, open){ FOLD_OPEN[key] = !!open; applyFolds(); }
 window.applyFolds = applyFolds; window.setFold = setFold; window.FOLD_OPEN = FOLD_OPEN;
@@ -4996,8 +5070,13 @@ function renderScoreTab(){
       + '<div class="s">' + esc(sub || '') + '</div></div>';
   }
   var covPct = (cover == null) ? null : Math.round(cover * 100);
+  /* Build 48: the call beside the score. */
+  var cl = co.call || null;
+  if($('#scStudyName')) $('#scStudyName').textContent = cur.standalone ? 'researched independently' : (seg ? (seg.sector || 'Sector') + (seg.subSector ? ' \u2014 ' + seg.subSector : '') : '\u2014');
   tiles.innerHTML =
-      tile('Overall', (co.overall && co.overall.score != null ? co.overall.score.toFixed(1) : '&mdash;') + '<small>/100</small>',
+      tile('Rating & Target', cl && cl.rating ? esc(cl.rating) : '&mdash;',
+           cl && cl.target != null ? '₹' + Number(cl.target).toFixed(0) + (cl.price != null ? ' vs ₹' + Number(cl.price).toFixed(0) : '') + (cl.upsidePct != null ? ' (' + (cl.upsidePct >= 0 ? '+' : '') + Number(cl.upsidePct).toFixed(1) + '%)' : '') : 'no valuation cases')
+    + tile('Overall', (co.overall && co.overall.score != null ? co.overall.score.toFixed(1) : '&mdash;') + '<small>/100</small>',
            co.rank ? ('rank ' + co.rank + (co.tied ? ', tied' : '')) : 'unranked')
     + tile('Forensic', (co.forensicScore == null ? '&mdash;' : co.forensicScore.toFixed(0)) + '<small>/100</small>',
            co.forensicScore == null
@@ -5765,6 +5844,7 @@ function coverageHtml(){
       + '<td class="n">\u20b9' + r.target + '</td><td class="n">\u20b9' + r.price + (r.priceBasis === 'live' ? '' : ' <span class="sub2">at research</span>') + '</td>'
       + '<td class="n">' + pc(r.upsidePct) + '</td><td>' + esc(r.nextResults || '\u2014') + '</td></tr>'; }).join('') + '</tbody></table></div>'
     + modelPortfolioHtml(cos, cv)
+    + accountingRankHtml()
     + (tr.calls ? '<div class="hint" style="margin-top:6px;">A call is right when a Buy has risen, a Sell or Reduce has fallen, or a Hold is within 10%; judged on the latest price, or the price at the next call. Targets reached: ' + tr.reached + ' of ' + tr.calls
       + (tr.avgBuyReturnPct != null ? '. Average return on Buy calls: ' + pc(tr.avgBuyReturnPct) : '') + '.</div>' : '')
     + '</details>';
@@ -5806,7 +5886,122 @@ function modelPortfolioHtml(cos, cv){
     + (mp.cashPct > 0.05 ? '<tr><td>Cash</td><td></td><td></td><td class="n">' + mp.cashPct + '%</td></tr>' : '') + '</tbody></table></div>'
     + '<div class="hint">' + esc(mp.rule) + ' Sized for ₹1 crore. For discussion only, not advice.</div>';
 }
-function renderCoverage(){ var b = $('#coverageBox'); if(b) b.innerHTML = coverageHtml(); }
+function renderCoverage(){ var b = $('#coverageBox'); if(b) b.innerHTML = coverageHtml(); try{ renderWatch(); }catch(e){} }
+
+/* Build 48: the accounting-quality rank. Each covered company's forensic
+   score (the accrual, cash-conversion and balance-sheet tests in forensic.js),
+   ranked across the companies in the app. Cached per saved version, since a
+   score needs the whole report built. */
+var ACQ_CACHE = {};
+function accountingRows(){
+  var out = [];
+  latestOnly(companyRecords()).forEach(function(r){
+    var key = r.id + ':' + (r.ts || 0);
+    if(!(key in ACQ_CACHE)){
+      var v = null;
+      try{ var b = EQ.buildReport(r.data), c = b && b.report && (b.report.full || [])[0];
+        if(c) v = { score: c.forensicScore, band: c.forensicBand || '', tested: c.forensic && c.forensic.tested }; }catch(e){}
+      ACQ_CACHE[key] = v;
+    }
+    var co = recCo(r), x = ACQ_CACHE[key];
+    if(co && x) out.push({ name: co.name || co.symbol, score: x.score, band: x.band, tested: x.tested });
+  });
+  var scored = out.filter(function(x){ return typeof x.score === 'number'; }).sort(function(a, b){ return b.score - a.score; });
+  scored.forEach(function(x, i){ x.rank = i + 1; });
+  return { scored: scored, unscored: out.filter(function(x){ return typeof x.score !== 'number'; }) };
+}
+function accountingRankHtml(){
+  var a; try{ a = accountingRows(); }catch(e){ return ''; }
+  if(!a.scored.length && !a.unscored.length) return '';
+  return '<details class="fold" data-fold="cov:acq"><summary>Accounting Quality Rank<span class="fs-r">' + a.scored.length + ' scored</span></summary><div class="fold-body">'
+    + (a.scored.length ? '<div class="tblwrap"><table class="ftbl covtbl"><thead><tr><th class="n">#</th><th>Company</th><th class="n">Forensic</th><th>Band</th></tr></thead><tbody>'
+      + a.scored.map(function(x){ return '<tr><td class="n">' + x.rank + '</td><td>' + esc(x.name) + '</td><td class="n">' + x.score.toFixed(0) + '/100</td><td>' + esc(x.band) + '</td></tr>'; }).join('')
+      + '</tbody></table></div>' : '')
+    + (a.unscored.length ? '<div class="hint" style="margin-top:6px;">Not scored (fewer than four forensic tests could run): ' + esc(a.unscored.map(function(x){ return x.name; }).join(', ')) + '.</div>' : '')
+    + '<div class="hint" style="margin-top:6px;">The forensic score tests accruals, cash conversion, receivables and the balance sheet; higher is cleaner. Ranked across the companies in this app.</div>'
+    + '</div></details>';
+}
+
+/* Build 48: the watchlist. Companies followed before they are researched:
+   the price when added and now, and one tap to research. Kept on the device
+   (eq.watch); the symbols go to the daily filings job too. */
+var WATCH = []; try{ WATCH = JSON.parse(get('eq.watch', '[]')) || []; }catch(e){ WATCH = []; }
+function watchSave(){ try{ set('eq.watch', JSON.stringify(WATCH)); }catch(e){} }
+function watchNameOf(sym){
+  try{ var m = window.__instNames || null; if(m && m[sym]) return m[sym]; }catch(e){}
+  return null;
+}
+/* Company names from the bundled NSE list (precached; no network needed). */
+try{ fetch('data/nse-instruments.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(b){
+  if(!b || !b.names) return;
+  var m = {}; (Array.isArray(b.names) ? b.names : Object.entries(b.names)).forEach(function(x){ m[String(x[0]).toUpperCase()] = x[1]; });
+  window.__instNames = m;
+  var ch = false; WATCH.forEach(function(w){ if(!w.name && m[w.symbol]){ w.name = m[w.symbol]; ch = true; } });
+  if(ch){ watchSave(); renderWatch(); }
+}).catch(function(){}); }catch(e){}
+function renderWatch(){
+  var box = $('#watchBox'); if(!box) return;
+  var pc = function(v){ return v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(1) + '%'; };
+  var rows = WATCH.map(function(w){
+    var lv = LIVE[w.symbol], now = lv && typeof lv.price === 'number' ? lv.price : null;
+    var mv = now != null && typeof w.price === 'number' && w.price > 0 ? (now / w.price - 1) * 100 : null;
+    return '<tr><td><b>' + esc(w.symbol) + '</b>' + (w.name ? '<span class="sub2">' + esc(w.name) + '</span>' : '') + '</td>'
+      + '<td class="n">' + (w.price != null ? '₹' + w.price.toFixed(2) : '—') + '<span class="sub2">' + esc(dmyTs(w.added)) + '</span></td>'
+      + '<td class="n">' + (now != null ? '₹' + now.toFixed(2) : '—') + '</td><td class="n">' + pc(mv) + '</td>'
+      + '<td class="n"><button class="btn xs watch-go" data-sym="' + esc(w.symbol) + '" style="margin:0 0 4px;">Research</button>'
+      + '<button class="btn xs dang watch-del" data-sym="' + esc(w.symbol) + '" style="margin:0;">Remove</button></td></tr>';
+  }).join('');
+  box.innerHTML = '<h2><span>Watchlist</span> <span class="tag">' + WATCH.length + '</span></h2>'
+    + '<div class="fold-sum">' + (WATCH.length ? esc(WATCH.slice(0, 4).map(function(w){ return w.symbol; }).join(', ')) + (WATCH.length > 4 ? ' and ' + (WATCH.length - 4) + ' more' : '') : 'Companies to follow before researching them. Open to add one.') + '</div>'
+    + '<p class="hint" style="margin-top:4px;">Follow a company before researching it: its price when added and now. Research takes it to Solo with the prompt ready.</p>'
+    + '<div class="grid2" style="grid-template-columns:2fr 1fr;"><input type="text" id="watchSym" placeholder="NSE symbol, e.g. HAL" autocapitalize="characters" autocorrect="off" spellcheck="false" style="margin:0;">'
+    + '<button class="btn sm pri" id="btnWatchAdd" style="margin:0;">Add</button></div>'
+    + (WATCH.length ? '<div class="tblwrap" style="margin-top:10px;"><table class="ftbl covtbl"><thead><tr><th>Company</th><th class="n">Added at</th><th class="n">Now</th><th class="n">Move</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '')
+    + '<div class="note" id="watchMsg"></div>';
+}
+function watchPrice(sym){
+  if(!window.EQ || !EQ.prices) return Promise.resolve(null);
+  return EQ.prices.fetchHistoricalPrices({ symbol: sym }, { years: 1, providers: ['upstox'] }).then(function(r){
+    var ph = r && r.priceHistory, cl = ph && ph.closes;
+    if(cl && cl.length){ var p = cl[cl.length - 1]; LIVE[sym] = { price: p, asOf: ph.asOf || null, day: new Date().toISOString().slice(0, 10) }; try{ set('eq.live', JSON.stringify(LIVE)); }catch(e){} return p; }
+    return null;
+  }, function(){ return null; });
+}
+function watchAdd(raw){
+  var sym = String(raw || '').toUpperCase().replace(/\.(NS|BO)$/, '').replace(/[^A-Z0-9&_-]/g, '');
+  if(!sym){ alert('Type an NSE symbol, such as HAL.'); return null; }
+  if(WATCH.some(function(w){ return w.symbol === sym; })){ alert(sym + ' is already on the watchlist.'); return null; }
+  var w = { symbol: sym, name: watchNameOf(sym), added: Date.now(), price: null };
+  WATCH.push(w); watchSave(); setFold('watch', true); renderWatch();
+  return watchPrice(sym).then(function(p){
+    if(p != null){ w.price = p; watchSave(); }
+    else if($('#watchMsg')) $('#watchMsg').textContent = 'No price for ' + sym + ' yet; it is kept, and priced when the price source answers.';
+    renderWatch(); return w;
+  });
+}
+/* Once a day, the watchlist's prices (and the first price for any added offline). */
+function refreshWatch(){
+  var today = new Date().toISOString().slice(0, 10);
+  var due = WATCH.filter(function(w){ return !(LIVE[w.symbol] && LIVE[w.symbol].day === today) || w.price == null; });
+  if(!due.length) return Promise.resolve(0);
+  return Promise.all(due.map(function(w){ return watchPrice(w.symbol).then(function(p){ if(p != null && w.price == null){ w.price = p; } return p; }); }))
+    .then(function(){ watchSave(); renderWatch(); });
+}
+window.watchAdd = watchAdd; window.renderWatch = renderWatch; window.WATCH_LIST = function(){ return WATCH; };
+document.addEventListener('click', function(ev){
+  var t = ev.target; if(!t || !t.closest) return;
+  if(t.closest('#btnWatchAdd')){ watchAdd(($('#watchSym') || {}).value); return; }
+  var d = t.closest('.watch-del'); if(d){ var sy = d.getAttribute('data-sym'); WATCH = WATCH.filter(function(w){ return w.symbol !== sy; }); watchSave(); renderWatch(); return; }
+  var g = t.closest('.watch-go');
+  if(g){
+    var w = WATCH.filter(function(x){ return x.symbol === g.getAttribute('data-sym'); })[0]; if(!w) return;
+    var tb = document.querySelector('nav button[data-tab="solo"]'); if(tb) tb.click();
+    setFold('soloCo', true);
+    if($('#soloCo')){ $('#soloCo').value = w.name || w.symbol; }
+    setTimeout(function(){ var b = $('#btnSoloSearch'); if(b) b.click(); }, 50);
+  }
+});
+setTimeout(function(){ try{ refreshWatch(); }catch(e){} }, 4000);
 window.renderCoverage = renderCoverage;
 function renderCompanyPage(){
   try{ renderCoverage(); }catch(e){}
@@ -5978,6 +6173,7 @@ var FPN = { performance: 'Past performance', fundamentals: 'Business fundamental
 function finderReviewHtml(rec, sc){
   if(!rec || !sc) return '';
   var w = finderWeights(), dflt = EQ.finder.weightsAreDefault(w);
+  /* Build 48: Weights and the Track Record in one fold, "Your Review". */
   var h = '<details class="fdet" id="fwBox"' + (dflt ? '' : ' open') + '><summary>Weights' + (dflt ? ' (the defaults)' : ' (your own)') + '</summary>'
     + '<div class="hint" style="margin:6px 0">How much each pillar counts. Scaled to add to 100 when saved; used for every screen on this device.</div>'
     + '<div class="fwgrid">' + Object.keys(FPN).map(function(k){
@@ -5994,7 +6190,8 @@ function finderReviewHtml(rec, sc){
             + (t.average != null ? '<br><small>average ' + (t.average > 0 ? '+' : '') + t.average.toFixed(1) + '%, ' + t.ahead + ' of ' + t.of + ' ahead</small>' : '') + '</td></tr>';
         }).join('') + '</table><div class="hint">From the latest price check: how each pick’s strength against the Nifty 500 has moved since the screen’s date.</div></details>';
   }
-  return h;
+  return '<details class="fold" data-fold="finder:review"><summary>Your Review<span class="fs-r">weights' + (dflt ? ' (defaults)' : ' (your own)')
+    + (tr.length ? ' · track record' : '') + '</span></summary><div class="fold-body">' + h + '</div></details>';
 }
 /* The sector study a Finder row stands for: the same sector and sub-sector
    first, the same sector second; the latest version of it. */
@@ -6038,8 +6235,9 @@ function finderTableHtml(sc, rec){
     var top = sc.top3.some(function(t){ return t.name === x.name; }), o = ovOf[x.name];
     return '<tr class="' + (top ? 'top' : '') + (x.shortlisted ? ' short' : '') + '" data-fname="' + esc(x.name) + '"><td class="n">' + x.rank + (x.shortlisted && !top ? '<span class="sub">★</span>' : '') + '</td>'
       + '<td><b>' + esc(x.name) + '</b>' + (x.subSector ? '<span class="sub">' + esc(x.subSector) + '</span>' : '')
-      + (!x.eligible ? '<span class="sub">not ranked among the leaders: no ' + esc(x.missing1.filter(function(k){ return k === 'performance' || k === 'outlook'; }).map(function(k){ return PILLAR_SHORT[k]; }).join(' or ')) + '</span>'
-          : (x.neutral && x.neutral.length ? '<span class="sub">' + esc(x.neutral.map(function(k){ return PILLAR_SHORT[k]; }).join(', ')) + ' counted as average</span>' : ''))
+      + ((!x.eligible || (x.neutral && x.neutral.length)) ? '<span class="finfo" data-fnote="' + esc(x.name) + '" aria-label="Notes">i</span>' : '')
+      + (!x.eligible ? '<span class="sub fnote">not ranked among the leaders: no ' + esc(x.missing1.filter(function(k){ return k === 'performance' || k === 'outlook'; }).map(function(k){ return PILLAR_SHORT[k]; }).join(' or ')) + '</span>'
+          : (x.neutral && x.neutral.length ? '<span class="sub fnote">' + esc(x.neutral.map(function(k){ return PILLAR_SHORT[k]; }).join(', ')) + ' counted as average</span>' : ''))
       + outlookBadges(x)
       + (o ? '<span class="sub fcall">' + (o.action === 'exclude' ? 'You took it out' : 'You put it in') + ': ' + esc(o.note) + '</span>' : '') + '</td>'
       + '<td class="n"><b>' + (x.score == null ? '—' : x.score.toFixed(1)) + '</b><span class="sub">' + (x.shortlisted ? '7 pillars' : 'screen') + '</span></td>'
@@ -6061,7 +6259,7 @@ function finderTableHtml(sc, rec){
     + '<button class="btn xs ' + (ap && ap.current ? '' : 'pri') + '" id="btnFrApprove" style="margin:0;">' + (ap && ap.current ? 'Approved ✓' : 'Approve Top 3') + '</button></div>';
   return bar + '<table class="ftbl">' + head + topRows.map(row).join('') + '</table>'
     + ((R.ignored || []).length ? '<div class="note neg">' + R.ignored.length + ' call' + (R.ignored.length === 1 ? '' : 's') + ' without a note not applied.</div>' : '')
-    + (rest.length ? '<details class="fmore fdet"><summary>Sectors ' + (topRows.length + 1) + ' To ' + sc.rows.length
+    + (rest.length ? '<details class="fmore fdet"><summary>Sectors ' + (topRows.length + 1) + ' to ' + sc.rows.length
         + ' <span class="sub2">★ the rest of the shortlist of ' + (sc.counts.shortlist || 10) + '</span></summary>'
         + '<table class="ftbl">' + head + rest.map(row).join('') + '</table></details>' : '')
     + '<div class="fmore">' + esc(bn) + ': ' + pctCell(b.y1) + ' / ' + pctCell(b.y2) + ' / ' + pctCell(b.y3) + '% over 1y / 2y a year / 3y a year'
@@ -6131,7 +6329,7 @@ function finderStepsHtml(rec, sc){
   var steps = finderSteps(rec, sc);
   var next = (FINDER_BUSY || (FINDER_STATE && FINDER_STATE.phase === "retry")) ? 1 : steps.findIndex(function(x){ return !x.ok; });
   return '<details class="fdet fsteps"' + (FINDER_STEPS_OPEN ? ' open' : '') + '><summary><span class="fsbar" id="fsBar">'
-    + finderBarHtml(rec, sc) + '</span><span class="fsmore">How To Use The Finder</span></summary><ol class="fsteplist">'
+    + finderBarHtml(rec, sc) + '</span><span class="fsmore">How to Use The Finder</span></summary><ol class="fsteplist">'
     + steps.map(function(x, i){ return '<li class="' + (x.ok ? 'done' : i === next ? 'now' : '') + '"><b>' + x.name + '</b><span>' + x.text + '</span></li>'; }).join('')
     + '</ol><div class="hint">Some figures are published nowhere (sector money flows from NSDL, disbursement of small schemes, forecasts for small companies). The app keeps asking for them, and the depth box says which are still being searched.</div></details>';
 }
@@ -6161,7 +6359,10 @@ function renderFinder(){
   var tag = $('#finderTag');
   if(tag){ tag.textContent = rec ? 'screened' : 'empty'; tag.className = 'tag' + (rec ? ' ok' : ''); }
   if($('#btnFinderUpdate')) $('#btnFinderUpdate').disabled = !rec;
-  if($('#btnFinderRecheck')) $('#btnFinderRecheck').classList.toggle('hidden', !rec);
+  /* Build 48: Check prices again appears when the last check failed or left
+     sectors unpriced; a clean check needs no button. */
+  if($('#btnFinderRecheck')){ var _v = rec && rec.data && rec.data.verified;
+    $('#btnFinderRecheck').classList.toggle('hidden', !rec || !(finderNeedsCheck(rec) || (_v && Array.isArray(_v.failed) && _v.failed.length))); }
   if($('#btnFinderDeep')){
     /* Build 33: the second stage, once a screen has a shortlist. */
     var deepOn = !!(sc && sc.shortlist && sc.shortlist.length);
@@ -6201,10 +6402,14 @@ function renderSectorSlots(sc){
       + '<div class="doc-row"><span class="doc-name">Executive Summary<small>sector and companies</small></span>'
         + '<button class="ico ico-pdf fdoc" data-sid="' + esc(st.id) + '" data-fdoc="exec" data-act="make" data-rank="' + rank + '">PDF</button>'
         + '<button class="ico ico-sh fdoc" data-sid="' + esc(st.id) + '" data-fdoc="exec" data-act="share" data-rank="' + rank + '">&#8682;</button></div></div></details>' : '';
-    return '<div class="card runbox ' + (st ? 'done' : 'waiting') + '" data-srank="' + rank + '">'
+    /* Build 48: folded to its name and one line, like the company boxes. */
+    var ssum = ['Scored ' + x.score.toFixed(1) + ' of 100', st ? 'researched ' + dmyTs(recAsOf(st)) : 'to research'];
+    try{ if(st) ssum.push('depth ' + EQ.completeness.completeness(st.data).pct + '%'); }catch(e){}
+    return '<div class="card runbox ' + (st ? 'done' : 'waiting') + '" data-srank="' + rank + '" data-fold="sec:' + esc(x.name) + ':' + rank + '">'
       + '<h2><span class="rank-badge">' + rank + '</span><span>' + esc(x.name)
         + (x.subSector ? ' — ' + esc(x.subSector) : '') + '</span>'
         + '<span class="tag' + (st ? ' ok' : '') + '">' + (st ? 'researched' : 'to research') + '</span></h2>'
+      + '<div class="fold-sum">' + esc(ssum.join(' · ')) + '</div>'
       + '<div class="slotwhy"><b>Scored ' + x.score.toFixed(1) + ' of 100.</b> ' + esc(x.reason || '') + '</div>'
       + (st && (String(st.subSector || '').toLowerCase() !== String(x.subSector || '').toLowerCase())
           ? '<div class="slotver">The saved study is ' + esc((st.sector || '') + (st.subSector ? ' — ' + st.subSector : ' (the whole sector)'))
@@ -6930,6 +7135,8 @@ var GH_REPO = 'catejas/equity-analyst', GH_WORKFLOW = 'filings.yml';
 function ghToken(){ return get('eq.ghToken', '') || ''; }
 function allSymbols(){
   var seen = {}; companyRecords().forEach(function(r){ var s = symOf(recCo(r)); if(s) seen[s] = 1; });
+  /* Build 48: the watchlist's companies are fetched too. */
+  try{ WATCH.forEach(function(w){ if(w.symbol) seen[w.symbol] = 1; }); }catch(e){}
   return Object.keys(seen).sort();
 }
 function dispatchFetch(symbols){
@@ -7185,16 +7392,18 @@ function renderScenarioPage(){
     + ', gross margin ' + pct(base.grossMargin) + ', discount rate ' + pct(base.discountRate)
     + ', terminal growth ' + pct(base.terminalGrowth) + '.';
 
-  host.innerHTML = EQ.scenario.DRIVERS.map(function(d){
+  var GROUP = { volumeCagr:'op', realisationCagr:'op', grossMargin:'op', discountRate:'val', terminalGrowth:'val' };
+  var one = function(d){
     var b = base[d.key];
     var cur = (typeof SCENARIO.overrides[d.key] === 'number') ? SCENARIO.overrides[d.key] : b;
     var shown = (typeof cur === 'number') ? cur * d.scale : null;
     var moved = typeof SCENARIO.overrides[d.key] === 'number'
       && (typeof b !== 'number' || Math.abs(SCENARIO.overrides[d.key] - b) > 1e-9);
-    return '<div class="scn-drv' + (moved ? ' moved' : '') + '">'
+    return '<div class="scn-drv' + (moved ? ' moved' : '') + (SCN_HELP[d.key] ? ' help' : '') + '" data-key="' + esc(d.key) + '">'
       + '<div class="scn-top"><span class="scn-lab">' + esc(d.label) + '</span>'
       + '<span class="scn-val" data-val="' + esc(d.key) + '">'
-        + (shown === null ? '—' : shown.toFixed(2).replace(/\.00$/,'') + d.unit) + '</span></div>'
+        + (shown === null ? '—' : shown.toFixed(2).replace(/\.00$/,'') + d.unit) + '</span>'
+      + '<button type="button" class="scn-i" data-help="' + esc(d.key) + '" aria-label="What this is">i</button></div>'
       + '<input type="range" class="scn-range" data-drv="' + esc(d.key) + '"'
         + ' min="' + d.min + '" max="' + d.max + '" step="' + d.step + '"'
         + ' value="' + (shown === null ? 0 : shown) + '"'
@@ -7202,10 +7411,18 @@ function renderScenarioPage(){
       + '<div class="scn-help">' + esc(d.help)
       + (moved ? ' <b>Research assumed ' + (typeof b === 'number' ? (b * d.scale).toFixed(2).replace(/\.00$/,'') + d.unit : '—') + '.</b>' : '')
       + '</div></div>';
-  }).join('');
+  };
+  var grp = function(g, title, note){
+    var ds = EQ.scenario.DRIVERS.filter(function(d){ return (GROUP[d.key] || 'op') === g; });
+    var mv = ds.filter(function(d){ return typeof SCENARIO.overrides[d.key] === 'number'; }).length;
+    return '<details class="fold" data-fold="scn:' + g + '"><summary>' + title + '<span class="fs-r">' + note + (mv ? ' · ' + mv + ' moved' : '') + '</span></summary>'
+      + '<div class="fold-body">' + ds.map(one).join('') + '</div></details>';
+  };
+  host.innerHTML = grp('op', 'Operating', 'volume, price, margin') + grp('val', 'Valuation', 'discount rate, terminal growth');
 
   renderScenarioResult();
 }
+var SCN_HELP = {};
 
 function renderScenarioResult(){
   var box = $('#scnResult'); if(!box) return;
@@ -7224,16 +7441,22 @@ function renderScenarioResult(){
   } else {
     var price = r.price;
     var up = r.upsidePct;
-    box.innerHTML = '<div class="note"><b>On these assumptions the business is worth '
-      + (typeof r.perShare === 'number' ? r.perShare.toFixed(2) : '—') + ' a share</b>'
-      + (typeof price === 'number' ? ' against a market price of ' + price.toFixed(2) : '')
-      + (typeof up === 'number'
-          ? ', which is ' + Math.abs(up).toFixed(1) + '% ' + (up >= 0 ? 'above' : 'below') + ' it.'
-          : '.')
-      + (r.changed && r.changed.length
-          ? ' <br><b>Changed from the research:</b> ' + esc(EQ.scenario.describe(subj.co, SCENARIO.overrides))
-          : ' Nothing has been moved yet, so this is the research’s own case.')
-      + '</div>';
+    /* Build 48: the answer as a bar that stays in view, updated as a slider moves. */
+    box.innerHTML = '<div class="sp">On these assumptions the business is worth</div>'
+      + '<div class="sv">₹' + (typeof r.perShare === 'number' ? r.perShare.toFixed(2) : '—') + ' <span class="sp">a share</span></div>'
+      + '<div class="sp">' + (typeof price === 'number' ? 'against a price of ₹' + price.toFixed(2) : 'no market price')
+      + (typeof up === 'number' ? ' · <span class="' + (up >= 0 ? 'up' : 'dn') + '">' + (up >= 0 ? '+' : '−') + Math.abs(up).toFixed(1) + '%</span>' : '')
+      + ' · ' + (r.changed && r.changed.length ? r.changed.length + ' assumption' + (r.changed.length === 1 ? '' : 's') + ' changed' : 'the research’s own case') + '</div>';
+  }
+  scnPresetMark();
+  var chg = $('#scnChanged');
+  if(chg){
+    var b0 = EQ.scenario.baseValues(subj.co), moved = EQ.scenario.DRIVERS.filter(function(d){
+      var o = SCENARIO.overrides[d.key]; return typeof o === 'number' && !(typeof b0[d.key] === 'number' && Math.abs(o - b0[d.key]) < 1e-9); });
+    var f = function(v, d){ return typeof v === 'number' ? (v * d.scale).toFixed(2).replace(/\.00$/,'') + d.unit : '—'; };
+    chg.innerHTML = moved.length ? '<div class="scn-chg"><b>What You Changed</b><ul>' + moved.map(function(d){
+        var o = SCENARIO.overrides[d.key], bb = b0[d.key], dd = typeof bb === 'number' ? (o - bb) * d.scale : null;
+        return '<li>' + esc(d.label) + ': ' + f(bb, d) + ' → <b>' + f(o, d) + '</b>' + (dd != null ? ' (' + (dd >= 0 ? '+' : '−') + Math.abs(dd).toFixed(2).replace(/\.00$/,'') + ' pts)' : '') + '</li>'; }).join('') + '</ul></div>' : '';
   }
 
   /* The documents are offered whenever the model rebuilt on these assumptions —
@@ -7249,7 +7472,7 @@ function renderScenarioResult(){
      valued. */
   if($('#scnDocs')){
     var buildable = !!(r.available || r.model);
-    $('#scnDocs').innerHTML = '<h2 style="margin:16px 2px 8px;">Generate On These Assumptions</h2>'
+    $('#scnDocs').innerHTML = '<h3 style="margin:16px 2px 0;font-size:14px;">Generate On These Assumptions</h3>'
       + (buildable && !r.available
           ? '<p class="hint" style="margin:0 2px 8px;">The forecast rebuilt on these assumptions, so the '
             + 'reports carry them. The discounted value is not part of this one — see above for why.</p>'
@@ -7320,9 +7543,39 @@ document.addEventListener('input', function(ev){
   SCENARIO.overrides[key] = shown / drv.scale;
   var lab = document.querySelector('.scn-val[data-val="' + key + '"]');
   if(lab) lab.textContent = shown.toFixed(2).replace(/\.00$/,'') + drv.unit;
+  /* Build 48: the answer follows the thumb, a frame at a time. */
+  if(!SCN_LIVE){ SCN_LIVE = true; requestAnimationFrame(function(){ SCN_LIVE = false; try{ scnLiveValue(); }catch(e){} }); }
 });
+var SCN_LIVE = false;
+function scnLiveValue(){
+  var subj = scenarioSubject(), box = $('#scnResult'); if(!subj || !box) return;
+  var r = EQ.scenario.evaluate(subj.co, SCENARIO.overrides, { buildModel: EQ.model.buildModel, dcf: EQ.valuation.dcf });
+  if(!r.available) return;
+  var sv = box.querySelector('.sv'); if(sv) sv.firstChild.nodeValue = '₹' + r.perShare.toFixed(2) + ' ';
+  var up = r.upsidePct, sp = box.querySelector('.up, .dn');
+  if(sp && typeof up === 'number'){ sp.className = up >= 0 ? 'up' : 'dn'; sp.textContent = (up >= 0 ? '+' : '−') + Math.abs(up).toFixed(1) + '%'; }
+}
+function scnPresetMark(){
+  var o = SCENARIO.overrides || {}, k = SCENARIO.preset || (Object.keys(o).length ? 'custom' : 'research');
+  document.querySelectorAll('.scn-presets .btn').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-preset') === k); });
+}
+/* Build 48: a ranking row's notes, behind its ⓘ. */
+document.addEventListener('click', function(ev){
+  var b = ev.target && ev.target.closest && ev.target.closest('#finderTable .finfo'); if(!b) return;
+  var tr = b.closest('tr'); if(tr) tr.classList.toggle('shownote');
+});
+/* The ⓘ beside a driver shows what it means. */
+document.addEventListener('click', function(ev){
+  var b = ev.target && ev.target.closest && ev.target.closest('.scn-i'); if(!b) return;
+  var k = b.getAttribute('data-help'); SCN_HELP[k] = !SCN_HELP[k];
+  var row = b.closest('.scn-drv'); if(row) row.classList.toggle('help', !!SCN_HELP[k]);
+});
+/* The bar sits under the page header while the sliders scroll. */
+function setHdrH(){ var h = document.querySelector('header'); if(h) document.documentElement.style.setProperty('--hdrh', h.offsetHeight + 'px'); }
+window.addEventListener('resize', setHdrH); setTimeout(setHdrH, 300);
 document.addEventListener('change', function(ev){
   if(!ev.target || !ev.target.classList || !ev.target.classList.contains('scn-range')) return;
+  SCENARIO.preset = 'custom';
   scenarioSave();
   renderScenarioPage();
 });
@@ -7332,7 +7585,7 @@ document.addEventListener('click', function(ev){
 
   /* --- scenario page --- */
   if(ev.target.closest('#btnScnReset')){
-    SCENARIO.overrides = {};
+    SCENARIO.overrides = {}; SCENARIO.preset = 'research';
     scenarioSave(); renderScenarioPage();
     if($('#scnMsg')) $('#scnMsg').textContent = 'Back to the assumptions the research supplied.';
     return;
@@ -7349,10 +7602,25 @@ document.addEventListener('click', function(ev){
     if(typeof b.volumeCagr === 'number') o.volumeCagr = Math.max(-0.2, down(b.volumeCagr, 0.04));
     if(typeof b.grossMargin === 'number') o.grossMargin = Math.max(0, down(b.grossMargin, 0.03));
     if(typeof b.discountRate === 'number') o.discountRate = Math.min(0.25, b.discountRate + 0.02);
-    SCENARIO.overrides = o;
+    SCENARIO.overrides = o; SCENARIO.preset = 'bear';
     scenarioSave(); renderScenarioPage();
-    if($('#scnMsg')) $('#scnMsg').textContent = 'Volume 4 points lower, margin 3 points lower, '
+    if($('#scnMsg')) $('#scnMsg').textContent = 'Bear: volume 4 points lower, margin 3 points lower, '
       + 'the discount rate 2 points higher. Move any of them from there.';
+    return;
+  }
+  if(ev.target.closest('#btnScnBull')){
+    /* Build 48: the bear case's mirror, a little smaller — upside surprises
+       are rarer than the downside ones the bear case prices. */
+    var sj = scenarioSubject();
+    if(!sj || !window.EQ || !EQ.scenario){ return; }
+    var bb = EQ.scenario.baseValues(sj.co), ob = {};
+    if(typeof bb.volumeCagr === 'number') ob.volumeCagr = Math.min(0.4, bb.volumeCagr + 0.03);
+    if(typeof bb.grossMargin === 'number') ob.grossMargin = Math.min(0.95, bb.grossMargin + 0.02);
+    if(typeof bb.discountRate === 'number') ob.discountRate = Math.max(0.06, bb.discountRate - 0.01);
+    SCENARIO.overrides = ob; SCENARIO.preset = 'bull';
+    scenarioSave(); renderScenarioPage();
+    if($('#scnMsg')) $('#scnMsg').textContent = 'Bull: volume 3 points higher, margin 2 points higher, '
+      + 'the discount rate 1 point lower. Move any of them from there.';
     return;
   }
 

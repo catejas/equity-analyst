@@ -26,7 +26,33 @@ behave and it is not a fault.
 
 ## Current build
 
-`07-12-2026.47` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`07-12-2026.48` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 48: **headings with &, and the Sectors, Scenario and Score redesign.**
+Tejas, 07-12-2026.
+- **Heading rule:** every word capitalised, "and" written as "&", "to" in
+  lowercase unless it starts the heading (Company & ISIN Library, Data &
+  Privacy, How to Install Application). PDF reports keep their own style.
+- **Scenario:** the value sits in a bar above the sliders and stays in view,
+  and moves while a slider moves; presets in one row (Research, Bear, Bull);
+  drivers in two folds (Operating, Valuation), each with its help behind an
+  ⓘ; What You Changed lists the drivers moved from the research.
+- **Score:** the company is the one picker; the sector study sits in a fold;
+  four tiles, the first the rating and target against the price; the
+  explanation and the report fold away.
+- **Sectors:** each Top 3 sector box folds to one line with its score; the
+  version picker is one small line; Weights and Track Record share one fold,
+  Your Review; a ranking row's notes sit behind its ⓘ; Re-check shows only
+  when a check is due or failed.
+- **Watchlist** (Companies): add an NSE symbol; its name, the price when
+  added and now, Research (to Solo) and Remove. Kept on the device; the
+  symbols go with Fetch Now to the filings job.
+- **Accounting Quality Rank** (Companies, coverage card): each company's
+  forensic score, ranked across the companies in the app.
+- **Reports:** a risk-and-reward chart beside the football field (each case
+  as a move from today's price, with its probability, and the weighted
+  target), and the EPS estimate trail drawn as a chart once there are two
+  versions.
 
 Build 47: **a cleaner Companies, Solo and Setup.** Tejas, 07-12-2026, with
 four annotated screenshots.

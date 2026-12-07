@@ -88,6 +88,8 @@ ok('the football field carries a residual-income bar', />Residual income</.test(
 ok('the report: factor scores against peers, BEL 2 of 6', /Factor Scores Against Peers/i.test(full) && /ranks 2 of 6/.test(full) && /Momentum, not ranked/.test(full));
 ok('the report and the result note: how our estimates moved', /How Our Estimates Moved/i.test(full) && /EPS FY27E/.test(full) && /\(\+10\.0%\)/.test(full)
   && /How Our Estimates Moved/i.test(txt(sb.window.EQDocs.buildResultNote(P, 'en'))));
+ok('build 48: the trail is drawn, one line a year, joining the two versions', /our EPS estimates, version by version/.test(full) && /FY27E/.test(full) && /FY28E/.test(full));
+ok('build 48: the risk-and-reward chart beside the football field', /risk and reward from ₹/.test(full) && /Weighted target/.test(full));
 ok('no NaN or undefined', !/\bNaN\b|\bundefined\b/.test(full));
 
 console.log(`\n${ran - fail}/${ran} passed`);
