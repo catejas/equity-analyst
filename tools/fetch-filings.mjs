@@ -177,6 +177,14 @@ async function main() {
     /* The published statements, for the cross-check. */
     const c = await fetchCompany(sym, { client, name: out.name, log: console.log });
     out.sources = c.sources; out.errors.push(...c.errors);
+    /* A page that did not answer this run keeps last run's copy, marked with
+       when it was fetched, rather than dropping out of the cross-check. */
+    const was = prev?.sources || {}, wasAt = prev?.updatedAt || null;
+    if (!out.sources.groww && was.groww) out.sources.groww = Object.assign({}, was.groww, { fetchedAt: was.groww.fetchedAt || wasAt });
+    if (was.screener && was.screener.bases) {
+      if (!out.sources.screener) out.sources.screener = Object.assign({}, was.screener, { fetchedAt: was.screener.fetchedAt || wasAt });
+      else for (const [b, v] of Object.entries(was.screener.bases)) if (!out.sources.screener.bases[b]) out.sources.screener.bases[b] = Object.assign({}, v, { fetchedAt: v.fetchedAt || wasAt });
+    }
     out.name = out.name || c.sources.screener?.name || c.sources.groww?.name || null;
     for (const k of ['screener', 'groww']) status.sources[k][c.sources[k] ? 'ok' : 'failed']++;
     if (out.rows.length || Object.keys(out.sources).length) { fs.writeFileSync(file, JSON.stringify(out)); status.written++; }
