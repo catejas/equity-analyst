@@ -2318,6 +2318,20 @@ function eqCallHistory(c){
   return tbl(['Date','Rating','Target','Price then','Upside then','Change'], rows, { num:[2,3,4] })
     + '<div class="mut" style="margin-top:1.5mm">Every call the application has recorded for this company, newest first. Ratings by the bands: Buy above +15%, Hold −5% to +15%, Reduce −15% to −5%, Sell below −15%.</div>';
 }
+/* Build 45: how our own estimates moved, from the recorded calls. */
+function eqEstimateTrail(c){
+  var t = null;
+  try{ t = (typeof window !== 'undefined' && window.EQ && window.EQ.calls && window.EQ.calls.estimateTrail && typeof window.allCalls === 'function')
+    ? window.EQ.calls.estimateTrail(window.allCalls(), c.symbol) : null; }catch(e2){ t = null; }
+  if(!t || !t.available) return '';
+  var pc = function(v){ return v == null ? '' : ' <span class="' + (v < 0 ? 'neg' : 'pos') + '" style="font-size:.9em">(' + (v >= 0 ? '+' : '') + n(v,1) + '%)</span>'; };
+  var rows = t.rows.map(function(x){ return { cells:[e(String(dmy(x.at)).slice(0, 10)), e(S(x.rating)), '₹' + n(x.target,2)]
+    .concat(x.cells.map(function(k){ return k.eps == null ? '&mdash;' : '₹' + n(k.eps,2) + pc(k.changePct); })) }; }).reverse();
+  var dr = arr(t.drift).filter(function(d){ return d.changePct != null; });
+  return tbl(['Date','Rating','Target'].concat(t.years.map(function(y){ return 'EPS ' + e(y) + 'E'; })), rows, { num:[2].concat(t.years.map(function(_, i){ return 3 + i; })) })
+    + '<div class="mut" style="margin-top:1.5mm">The driver model’s earnings per share in each version of the research, newest first; in brackets, the change from the version before.'
+    + (dr.length ? ' Since the first version: ' + dr.map(function(d){ return e(d.fy) + 'E ' + (d.changePct >= 0 ? '+' : '') + n(d.changePct,1) + '%'; }).join(', ') + '.' : '') + '</div>';
+}
 function eqRisksToCall(c){
   var r = c.risksToCall; if(!r) return '';
   var rows = [];
@@ -2402,6 +2416,7 @@ function buildResultNote(p, lang){
   var er = arr(c.operating && c.operating.estimateRevisions);
   if(er.length) out += S3('Estimate revisions') + tbl(['Estimate','Now','Earlier','As of','Source'], er.map(function(x){ return { cells:[e(S(x.item)), n(x.now,2), n(x.earlier,2), e(S(x.earlierAsOf)), e(S(x.source))] }; }), { num:[1,2] });
   var hist = eqCallHistory(c); if(hist) out += S3('Rating and target history') + hist;
+  var etr2 = eqEstimateTrail(c); if(etr2) out += S3('How our estimates moved') + etr2;
   var fp = figPriceTarget(c); if(fp) out += S3('Price against our target') + fp;
   var rc = eqRisksToCall(c); if(rc) out += S3('Risks to our call') + rc;
   if(!out) out = S3('The quarter') + '<p class="mut">The research has no quarterly results yet. Bring the filed results with “Filed figures”, or update the research.</p>';
@@ -2456,6 +2471,23 @@ function eqDisclosures(c, p){
 
 /* Build 43: what in the peer table is not like with like, and the inputs
    whose prices move the margin. */
+/* Build 45: value, quality and growth as percentiles within the peer table. */
+function eqFactors(c){
+  var f = c.factors; if(!f || !f.available) return '';
+  var nm = { value:'value', quality:'quality', growth:'growth' };
+  var cell = function(v){ return v == null ? '&mdash;' : (v >= 67 ? '<b>' + v + '</b>' : v <= 33 ? '<span class="neg">' + v + '</span>' : String(v)); };
+  var me = f.rows[0];
+  var lead = '<p>Each score is the company’s percentile in its peer group, 100 the best: cheapest for value, highest returns and margins for quality, fastest for growth. '
+    + e(S(me.name)) + ' ranks <b>' + f.position + ' of ' + f.of + '</b> on the average of its scores'
+    + (f.strongest && f.weakest && f.strongest !== f.weakest ? ', strongest on ' + nm[f.strongest] + ' (' + me[f.strongest] + ') and weakest on ' + nm[f.weakest] + ' (' + me[f.weakest] + ')' : '') + '.</p>';
+  var t = tbl(['Company','Value','Quality','Growth','Average'], f.rows.map(function(r){
+    return { cells:[(r.self ? '<b>' + e(S(r.name)) + '</b>' : e(S(r.name))), cell(r.value), cell(r.quality), cell(r.growth), cell(r.composite)] }; }), { num:[1,2,3,4] });
+  var used = f.ranked.map(function(r){ return r.label + ' (' + r.count + ')'; }).join(', ');
+  var mom = arr(f.momentum).length ? '<p><b>Momentum, not ranked</b> (the research has no returns for the peers): '
+    + f.momentum.map(function(m){ return m.period + ' ' + (m.returnPct >= 0 ? '+' : '') + n(m.returnPct,1) + '%'; }).join(', ') + (f.momentumBenchmark ? '; benchmark ' + e(f.momentumBenchmark) : '') + '.</p>' : '';
+  return lead + t + mom + '<div class="mut" style="margin-top:1.5mm">Ranked on ' + e(used) + ' — a metric is used when three or more companies report it'
+    + (f.skipped.length ? '; too few report ' + e(f.skipped.join(', ')) : '') + '. A dash: none of that factor’s metrics reported. Computed by the application from the peer table.</div>';
+}
 function eqPeerChecks(c){
   var pc = c.peerChecks; if(!pc) return '';
   var out = '';
@@ -2611,6 +2643,7 @@ function buildCompany(p, lang){
   /* Build 42. */
   var fpt = figPriceTarget(c); if(fpt) out += S3('Price against our target') + fpt;
   var chs = eqCallHistory(c); if(chs) out += S3('Rating and target history') + chs;
+  var etr = eqEstimateTrail(c); if(etr) out += S3('How our estimates moved') + etr;
   var rsb = eqResultsBlock(c, p); if(rsb) out += S3('Results: the latest quarter and the next') + rsb;
 
   if(arr(c.theses).length){
@@ -2797,6 +2830,9 @@ function buildCompany(p, lang){
           { num:[1,2,3] })
       + '<div class="mut" style="margin-top:1.5mm">' + e(S(jpb.formula)) + '. ROE is the last year’s profit on average equity.</div>';
   }
+  /* Build 45: residual income, on the driver model's earnings. */
+  var rio = eqResidual(c);
+  if(rio) out += S3('Value on what the book earns: residual income') + rio;
   out += S3('Valuation scenarios') + figFootball(c) + eqScenarios(c, lang);
   out += eqComment(c, 'valuation');
   /* How the discount rate was built, how the parts sum, and what the price
@@ -2819,6 +2855,8 @@ function buildCompany(p, lang){
   if(mbC) out += S3('Multibagger detection') + mbC + eqComment(c, 'multibagger');
   var peC = eqPeers(c, lang);
   if(peC) out += S3('Peers') + peC + eqPeerScatter(c) + eqPeerChecks(c);
+  /* Build 45. */
+  var fct = eqFactors(c); if(fct) out += S3('Factor scores against peers') + fct;
   var cmd = eqCommodity(c, p); if(cmd) out += S3('Inputs and their prices') + cmd;
 
 
@@ -3819,6 +3857,23 @@ function figTop3(rep){
 
 /* The valuation range across every method that produced one, against the price.
    The single most informative figure in a research report. */
+/* Build 45: the residual-income value, year by year. */
+function eqResidual(c){
+  var ri = c.model && c.model.residualIncome;
+  if(!ri || !ri.available) return '';
+  return '<p>A business is worth its book plus the value of what it earns above the return its owners require on that book. '
+    + 'Starting from ' + e(S(ri.bookPeriod)) + ' book of ₹' + n(ri.bookPerShare,2) + ' a share, growing by the '
+    + n(100 - ri.payoutPct,1) + '% of earnings the company has retained (' + (ri.payoutYears > 1 ? 'its average payout over ' + ri.payoutYears + ' years' : 'its last payout') + ' was ' + n(ri.payoutPct,1)
+    + '%), at a cost of equity of ' + n(ri.costOfEquityPct,1) + '% and long-run growth of ' + n(ri.growthPct,1) + '%, the value is <b>₹' + n(ri.value,2) + ' a share</b>, '
+    + n(ri.impliedPb,2) + '× book' + (ri.upsidePct != null ? ', ' + (ri.upsidePct >= 0 ? '+' : '') + n(ri.upsidePct,1) + '% from the price' : '') + '. '
+    + 'Of that, ' + n(ri.terminalShare,1) + '% is the value beyond the forecast years.</p>'
+    + tbl(['Year','Opening book (₹)','EPS (₹)','Return on book','Required (₹)','Residual (₹)','Present value (₹)'],
+        arr(ri.rows).map(function(r){ return { cells:[e(S(r.year)), n(r.openingBook,2), n(r.eps,2), n(r.roePct,1) + '%', n(r.required,2),
+          (r.residual < 0 ? '<span class="neg">' + n(r.residual,2) + '</span>' : n(r.residual,2)), n(r.presentValue,2)] }; }), { num:[1,2,3,4,5,6] })
+    + '<div class="mut" style="margin-top:1.5mm">' + e(S(ri.formula)) + '. Book ₹' + n(ri.bookPerShare,2) + ' + forecast years ₹' + n(ri.sumPresentValue,2)
+    + ' + beyond ₹' + n(ri.terminal,2) + ' = ₹' + n(ri.value,2) + '. Earnings per share are the driver model’s.</div>';
+}
+
 function figFootball(c){
   var K=CH_(); if(!K||!c) return '';
   var v=c.valuation||{}, rows=[];
@@ -3838,6 +3893,16 @@ function figFootball(c){
   if(jp&&jp.available){
     var gv=[]; arr(jp.grid).forEach(function(r){ arr(r.values).forEach(function(x){ if(typeof x==='number') gv.push(x); }); });
     rows.push({ label:'Justified price to book', low:Math.min.apply(null,gv.length?gv:[jp.value]), high:Math.max.apply(null,gv.length?gv:[jp.value]), mid:jp.value, color:K.palette.navy });
+  }
+  var rv=c.model&&c.model.residualIncome;
+  if(rv&&rv.available&&typeof rv.value==='number'){
+    /* Build 45: one percentage point either way on the cost of equity. */
+    var lo2=rv.value, hi2=rv.value;
+    try{ var vf=function(dk){ var K=rv.costOfEquityPct/100+dk, G=rv.growthPct/100, P=rv.payoutPct/100, B=rv.bookPerShare, pv=0, last=0;
+      if(K<=G) return null; rv.rows.forEach(function(r,i){ last=r.eps-K*B; pv+=last/Math.pow(1+K,i+1); B=B+r.eps*(1-P); });
+      return rv.bookPerShare+pv+last*(1+G)/(K-G)/Math.pow(1+K,rv.rows.length); };
+      var a1=vf(0.01), a2=vf(-0.01); if(typeof a1==='number') lo2=Math.min(lo2,a1); if(typeof a2==='number') hi2=Math.max(hi2,a2); }catch(e2){}
+    rows.push({ label:'Residual income', low:lo2, high:hi2, mid:rv.value, color:K.palette.navy });
   }
   var tc=c.technicals;
   if(tc&&tc.parts&&tc.parts.range&&tc.parts.range.available){

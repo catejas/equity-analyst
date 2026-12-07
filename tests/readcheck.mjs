@@ -59,7 +59,9 @@ for (const f of ['banking-psb-merged-16-11-2026.json', 'pnb-merged-16-11-2026.js
 ok('nothing in the real 16-11 Banking and PNB payloads is renamed', renamedOnReal === 0, renamedOnReal);
 const pnb = JSON.parse(fs.readFileSync(REAL + '/pnb-merged-16-11-2026.json', 'utf8'));
 const rp = readCheck(pnb);
-ok('the real PNB run\'s 1-month return (m1), which no report uses, is listed', rp.unread.includes('companies[].snapshot.performance.m1'), rp.unread.join(', '));
+/* Until build 45 no report used the 1-month return and it was listed here;
+   the factor scores' momentum line now reads it. */
+ok('the real PNB run\'s 1-month return (m1) is read since build 45, so not listed', !rp.unread.includes('companies[].snapshot.performance.m1'), rp.unread.join(', '));
 
 console.log('\n"Not found", but the reply carries it');
 const cl = { run: { searchLog: [{ path: 'global.cagr.y5', searched: ['x'] }, { path: 'global.cagr.y3', searched: ['x'] }] }, global: { cagr: { y5: 4.3 } } };

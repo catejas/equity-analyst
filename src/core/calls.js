@@ -49,12 +49,34 @@ export function recordCall(log, call) {
   const list = arr(log).slice();
   if (!call) return list;
   const same = list.find((x) => x.symbol === call.symbol && x.target === call.target && x.price === call.price && S(x.researchedAt) === S(call.researchedAt));
-  if (same) return list;
+  /* Build 45: a call recorded before it carried estimates takes them now. */
+  if (same) { if (!same.estimates && call.estimates) list[list.indexOf(same)] = { ...same, estimates: call.estimates }; return list; }
   list.push(call);
   const mine = list.filter((x) => x.symbol === call.symbol);
   if (mine.length > 60) { const drop = mine[0]; return list.filter((x) => x !== drop); }
   return list;
 }
+/* Build 45: how our own estimates moved, version to version. Each call that
+   carries the model's forecast (estimates: [{ fy, eps, ... }]) is a row; the
+   change is against the previous call's figure for the same year. */
+export function estimateTrail(log, symbol) {
+  const h = history(log, symbol).filter((x) => Array.isArray(x.estimates) && x.estimates.length);
+  if (!h.length) return { available: false, rows: [], years: [] };
+  const years = [...new Set(h.flatMap((x) => x.estimates.map((e) => e.fy)))].sort().slice(-3);
+  const rows = h.map((x, i) => {
+    const prev = h[i - 1];
+    const cells = years.map((fy) => {
+      const e = x.estimates.find((y) => y.fy === fy), p = prev && prev.estimates.find((y) => y.fy === fy);
+      const eps = e && isNum(e.eps) ? e.eps : null, was = p && isNum(p.eps) ? p.eps : null;
+      return { fy, eps, changePct: isNum(eps) && isNum(was) && was !== 0 ? r2((eps / was - 1) * 100) : null };
+    });
+    return { at: x.at, rating: x.rating, target: x.target, cells };
+  });
+  const first = rows[0], last = rows[rows.length - 1];
+  const drift = years.map((fy, j) => { const a = first.cells[j].eps, b = last.cells[j].eps; return { fy, changePct: rows.length > 1 && isNum(a) && isNum(b) && a !== 0 ? r2((b / a - 1) * 100) : null }; });
+  return { available: true, years, rows, drift };
+}
+
 export function history(log, symbol) {
   const k = symKey(symbol);
   return arr(log).filter((x) => x && x.symbol === k).sort((a, b) => S(a.at).localeCompare(S(b.at)));
@@ -202,4 +224,47 @@ export function resultNote(c, { forecast = null, now = new Date() } = {}) {
   return { available: true, quarter: P, filed: !!latest.filed, lines, verdict, verdictOn: np && np.vsConsensusPct != null ? 'consensus' : 'our estimate',
     yoyQuarter: yoy ? S(yoy.period) : null, qoqQuarter: qoq ? S(qoq.period) : null, next: { quarter: n, estimate: preview,
       date: c?.nextResults && S(c.nextResults.date) || null, consensus: c?.nextResults && c.nextResults.consensus || null } };
+}
+
+/* Build 45: the results calendar. Every covered company's next results date,
+ * soonest first, from ten days ago on (a result just out still needs its
+ * review), and the same dates as an iCalendar file for the phone's calendar. */
+function dateOfResults(s) {
+  const t = S(s);
+  const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(t) || /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  if (!m) return null;
+  return m[3].length === 4 ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])) : new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+}
+export function resultsCalendar(companies, { now = new Date() } = {}) {
+  const today = new Date(now); today.setUTCHours(0, 0, 0, 0);
+  const seen = new Set(), rows = [];
+  for (const c of arr(companies)) {
+    const nr = c && c.nextResults; const d = nr && dateOfResults(nr.date);
+    const sym = symKey(c && c.symbol);
+    if (!d || seen.has(sym)) continue;
+    seen.add(sym);
+    const days = Math.round((d - today) / 864e5);
+    if (days < -10) continue;
+    rows.push({ symbol: sym, name: S(c.name) || sym, quarter: S(nr.quarter) || 'Results', date: d.toISOString().slice(0, 10), days,
+      consensus: nr.consensus || null, source: S(nr.source) || null,
+      step: days < 0 ? 'review' : days <= 7 ? 'preview' : 'wait' });
+  }
+  return rows.sort((a, b) => a.date.localeCompare(b.date));
+}
+export function icsOf(rows, { now = new Date() } = {}) {
+  const stamp = new Date(now).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const esc = (s) => S(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  const day = (iso) => iso.replace(/-/g, '');
+  const next = (iso) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10).replace(/-/g, ''); };
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Equity Analyst//Results calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  for (const r of arr(rows).filter((x) => x.days >= 0)) {
+    lines.push('BEGIN:VEVENT', 'UID:' + r.symbol + '-' + day(r.date) + '@equity-analyst', 'DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + day(r.date), 'DTEND;VALUE=DATE:' + next(r.date),
+      'SUMMARY:' + esc(r.name + ' ' + r.quarter + ' results'),
+      'DESCRIPTION:' + esc('Board meeting for ' + r.quarter + ' results. Before: make the result preview. After: bring the filed figures and make the result review.' + (r.source ? ' Date from ' + r.source + '.' : '')),
+      'BEGIN:VALARM', 'TRIGGER:-P2D', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(r.name + ' results in two days'), 'END:VALARM',
+      'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n') + '\r\n';
 }

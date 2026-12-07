@@ -448,3 +448,41 @@ export function justifiedPb({ roe, costOfEquity, growth, bookPerShare, price = n
     grid, gridCoe: [-0.01, 0, 0.01].map((dk) => Math.round((K + dk) * 10000) / 100),
     formula: 'P/B = (ROE - g) / (cost of equity - g); value = P/B x book per share', evidence: 'CALCULATION' };
 }
+
+/* Build 45. The residual-income value: today's book plus the present value of
+   every year's profit above what the book's owners require of it. It values
+   the company on what it earns on its capital, so it holds where free cash
+   flow is lumpy or negative, and it is the general form of the justified
+   price-to-book above. The book grows by what is retained:
+     B(t) = B(t-1) + EPS(t) x (1 - payout)
+     RI(t) = EPS(t) - k x B(t-1)
+     value = B(0) + sum RI(t) / (1+k)^t + RI(N) x (1+g) / (k-g) / (1+k)^N
+   Inputs are a share's book and earnings; rates as fractions (a percentage
+   such as 11.5 is read as one). */
+export function residualIncome({ bookPerShare, epsPath, payout, costOfEquity, terminalGrowth, price = null, years = null }) {
+  const f = (x) => (isNum(x) && Math.abs(x) > 1 ? x / 100 : x);
+  const K = f(costOfEquity), G = f(terminalGrowth), P = f(payout);
+  const eps = Array.isArray(epsPath) ? epsPath : [];
+  if (!isNum(bookPerShare) || bookPerShare <= 0) return { available: false, reason: 'Book value per share is not known or not positive.' };
+  if (!eps.length || !eps.every(isNum)) return { available: false, reason: 'No forecast earnings per share to value.' };
+  if (!isNum(K) || !isNum(G)) return { available: false, reason: 'No cost of equity or long-run growth.' };
+  if (K <= G) return { available: false, reason: 'The cost of equity must exceed long-run growth.' };
+  if (!isNum(P) || P < 0 || P >= 1) return { available: false, reason: 'No payout ratio between 0% and 100% to grow the book with.' };
+  const r2 = (x) => Math.round(x * 100) / 100;
+  let B = bookPerShare, pv = 0;
+  const rows = eps.map((e, i) => {
+    const t = i + 1, ri = e - K * B, d = Math.pow(1 + K, t), open = B;
+    pv += ri / d;
+    B = B + e * (1 - P);
+    return { year: years && years[i] ? years[i] : 'Year ' + t, openingBook: r2(open), eps: r2(e), required: r2(K * open), residual: r2(ri), roePct: r2(e / open * 100), presentValue: r2(ri / d), closingBook: r2(B) };
+  });
+  const last = rows[rows.length - 1].residual, N = rows.length;
+  const tv = (last * (1 + G) / (K - G)) / Math.pow(1 + K, N);
+  const value = bookPerShare + pv + tv;
+  return { available: true, value: r2(value), bookPerShare: r2(bookPerShare), sumPresentValue: r2(pv), terminal: r2(tv),
+    terminalShare: value > 0 ? Math.round(tv / value * 1000) / 10 : null, rows,
+    costOfEquityPct: r2(K * 100), growthPct: r2(G * 100), payoutPct: r2(P * 100), impliedPb: r2(value / bookPerShare),
+    upsidePct: isNum(price) && price > 0 ? Math.round((value / price - 1) * 1000) / 10 : null,
+    formula: 'Value = book today + present value of each year’s profit above the cost of equity on opening book + a terminal value growing at g',
+    evidence: 'CALCULATION' };
+}

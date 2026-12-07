@@ -26,7 +26,29 @@ behave and it is not a fault.
 
 ## Current build
 
-`07-12-2026.44` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`07-12-2026.45` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 45: **the next phase: valuation on the book, peers ranked, our own
+estimates tracked, results on the calendar.**
+- **Residual income** (`valuation.residualIncome`): book today plus the
+  present value of each year's profit above the cost of equity on opening
+  book, plus a terminal value. Book from the last reported equity; it grows
+  by the payout actually paid (three-year average of DPS / EPS); EPS from the
+  driver model. A section in Pillar 4 with the year-by-year table and the
+  sum, and a bar on the valuation range (cost of equity ±1 point).
+- **Factor scores against peers** (`src/core/quant.js`): value (P/E, P/B,
+  EV/EBITDA), quality (ROE, ROA, EBITDA margin, NIM, gross NPA) and growth
+  (revenue, advances) as percentiles in the peer table, 100 the best. A
+  metric is ranked only when three or more companies report it; loss-making
+  multiples are left out. Momentum is shown, not ranked (no peer returns).
+- **How our estimates moved:** each recorded call now carries the driver
+  model's EPS for the next three years (`report.estimatesOf`); the company
+  report and the result note show the trail, version by version, with the
+  change against the version before and since the first.
+- **Results calendar** on the coverage card, always visible: each covered
+  company's next results date, soonest first, with the next step (preview
+  in the week before, review in the ten days after), and "Add results dates
+  to my calendar (.ics)" — all-day events with a two-day reminder.
 
 Build 44: **academic use, not SEBI research; filed results fetched on a schedule.**
 Tejas, 07-12-2026: he is not, and will not be, SEBI-registered; the tool and

@@ -14,11 +14,12 @@ import { entryContext } from './technicals.js';
 import { panel as technicalPanel } from './indicators.js';
 import { multibaggerModel, orderedAnnual } from './models.js';
 import { dimensionBases } from './dimensions.js';
-import { dcf, sensitivityGrid, impliedGrowth, multipleBands, checkWaccBuildup, justifiedPb } from './valuation.js';
+import { dcf, sensitivityGrid, impliedGrowth, multipleBands, checkWaccBuildup, justifiedPb, residualIncome } from './valuation.js';
 import { buildModel, driverSensitivity, STANDARD_FLEXES, normaliseModelRates } from './model.js';
 import { senseChecks } from './filings.js';
 import { callOf, resultNote } from './calls.js';
 import { comparability, commodityImpact } from './peers.js';
+import { factorScores } from './quant.js';
 import { assessLitigation } from './litigation.js';
 import * as forensic from './forensic.js';
 import * as metrics from './metrics.js';
@@ -441,7 +442,30 @@ function runModel(c) {
   let sensitivity = null;
   try { sensitivity = driverSensitivity(M, STANDARD_FLEXES); } catch { sensitivity = null; }
 
-  return { drivers, model: built, valuation: value, rateGrid: grid, impliedGrowth: implied, sensitivity, terminalNetDebt: r2(netDebt) };
+  let ri = null;
+  try { ri = residualOf(c, built, rate, g); } catch { ri = null; }
+
+  return { drivers, model: built, valuation: value, rateGrid: grid, impliedGrowth: implied, sensitivity, terminalNetDebt: r2(netDebt), residualIncome: ri };
+}
+
+/* Build 45: the residual-income value on the driver model's earnings. Book
+   per share is the last reported equity over its shares; the payout is the
+   average of the reported dividend over EPS in the last three years, so the
+   book grows by what the company has actually been retaining. */
+function residualOf(c, built, rate, g) {
+  const rows = orderedAnnual(c.financials);
+  const last = rows.filter((r) => r && isNum(r.shareholdersEquity)).slice(-1)[0];
+  if (!last) return { available: false, reason: 'No reported equity to start the book from.' };
+  const sh = isNum(last.sharesOutstanding) && last.sharesOutstanding > 0 ? last.sharesOutstanding : built.dilutedShares;
+  const pays = rows.slice(-3).filter((r) => isNum(r.dividendPerShare) && isNum(r.epsDiluted ?? r.epsBasic) && (r.epsDiluted ?? r.epsBasic) > 0)
+    .map((r) => r.dividendPerShare / (r.epsDiluted ?? r.epsBasic));
+  const payout = pays.length ? Math.min(0.95, Math.max(0, pays.reduce((a, b) => a + b, 0) / pays.length)) : null;
+  const eps = built.years.map((y) => y.epsDiluted);
+  const m = /FY(\d{2,4})/.exec(String(rows.length ? rows[rows.length - 1].period : ''));
+  const yrs = m ? eps.map((_, i) => 'FY' + String(Number(m[1].slice(-2)) + i + 1).padStart(2, '0') + 'E') : null;
+  const out = residualIncome({ bookPerShare: isNum(sh) && sh > 0 ? last.shareholdersEquity / sh : null, epsPath: eps, payout,
+    costOfEquity: rate, terminalGrowth: g, price: c.valuation?.currentPrice, years: yrs });
+  return Object.assign(out, { bookPeriod: last.period ?? null, payoutYears: pays.length });
 }
 
 /* Build 41: the lender's value on its book — ROE over the last two reported
@@ -458,6 +482,16 @@ function lenderBook(c) {
   const out = justifiedPb({ roe, costOfEquity: v.discountRate, growth: v.terminalGrowth,
     bookPerShare: isNum(sh) && sh > 0 ? last.shareholdersEquity / sh : null, price: v.currentPrice });
   return Object.assign(out, { period: last.period ?? null });
+}
+
+/* Build 45: the forecast a version of the research makes, for the record of
+   how our estimates moved: the driver model's first three years. */
+export function estimatesOf(c) {
+  let m = null; try { m = runModel(c); } catch { return null; }
+  const ys = forecastYears(c, m).slice(0, 3);
+  if (!ys.length) return null;
+  const r = (x) => (isNum(x) ? Math.round(x * 100) / 100 : null);
+  return ys.map((y) => ({ fy: y.fy, revenue: r(y.revenue), netProfit: r(y.netProfit), eps: r(y.epsDiluted) }));
 }
 
 /* Build 42: the driver model's years named for the financial year each is. */
@@ -761,6 +795,7 @@ function scoreCompany(c, horizonKey, run) {
        ownership, ESG and the risks to the call. */
     /* Build 43. */
     peerChecks: (() => { try { return comparability(c.peers); } catch { return null; } })(),
+    factors: (() => { try { return factorScores(c); } catch { return null; } })(),
     commodity: (() => { try { return commodityImpact(c); } catch { return null; } })(),
     events: Array.isArray(c.events) ? c.events : null,
     call: callOf(c),
