@@ -26,7 +26,9 @@ async function allowed(url) {
     robotsCache[u.origin] = { rules, status: r.status };
   }
   const p = u.pathname + u.search;
-  const hit = robotsCache[u.origin].rules.find((d) => p.startsWith(d.replace(/\*.*$/, '')));
+  /* Google's rules: * matches anything, $ anchors the end; otherwise a prefix. */
+  const rx = (d) => new RegExp('^' + d.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
+  const hit = robotsCache[u.origin].rules.find((d) => rx(d).test(p));
   return { ok: !hit, rule: hit || null, robots: robotsCache[u.origin].status };
 }
 const now = Math.floor(Date.now() / 1000), five = now - 6 * 365 * 86400;
@@ -41,6 +43,8 @@ const PROBES = [
   ['Moneycontrol (financials page)', 'https://www.moneycontrol.com/financials/bharatelectronics/profit-lossVI/BE03', 'text/html'],
   ['Groww (stock page)', 'https://groww.in/stocks/bharat-electronics-ltd', 'text/html'],
   ['ICICI Direct (stock page)', 'https://www.icicidirect.com/stocks/bharat-electronics-ltd-share-price', 'text/html'],
+  ['Screener.in (company export page)', 'https://www.screener.in/company/BEL/', 'text/html'],
+  ['Groww (financials JSON?)', 'https://groww.in/v1/api/stocks_data/v1/company/search_id/bharat-electronics-ltd?page=0&size=10', 'application/json'],
   ['Sharekhan (stock page)', 'https://www.sharekhan.com/stock-market/bharat-electronics-ltd/BEL', 'text/html'],
 ];
 for (const [name, url, acc] of PROBES) {
