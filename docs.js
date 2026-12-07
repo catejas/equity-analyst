@@ -128,7 +128,7 @@ function fileBase(p, kind, lang){
   var perCompany = kind === 'solo' || /^co[123]$/.test(kind) || kind === 'score'
     || kind === 'scorepng' || (kind === 'exec' && DOC_SUBJECT && DOC_SUBJECT !== 'sector')
     || (kind === 'update' && DOC_SUBJECT && DOC_SUBJECT !== 'sector')
-    || kind === 'result' || kind === 'tear';
+    || kind === 'result' || kind === 'tear' || kind === 'event' || kind === 'deck';
   var co = null;
   if(perCompany && p.report && p.report.full){
     co = p.report.full[companyIndexFor(p, kind)];
@@ -163,6 +163,8 @@ function fileBase(p, kind, lang){
         : kind==='update' ? 'Update_Comparison_Summary'
         : kind==='result' ? 'Result_Note'
         : kind==='tear' ? 'Tear_Sheet'
+        : kind==='event' ? 'Event_Note'
+        : kind==='deck' ? 'Slides'
         : 'Scorecard';
   return nm + '_' + k;
 }
@@ -196,7 +198,9 @@ function splitKind(kind){
         : bits[1] === 'score' ? 'score'
         : bits[1] === 'update' ? 'update'
         : bits[1] === 'result' ? 'result'
-        : bits[1] === 'tear' ? 'tear' : bits[0] };
+        : bits[1] === 'tear' ? 'tear'
+        : bits[1] === 'event' ? 'event'
+        : bits[1] === 'deck' ? 'deck' : bits[0] };
 }
 function buildHTML(p, kind, lang){
   p = withLocalGmp(p);
@@ -213,6 +217,8 @@ function buildHTML(p, kind, lang){
   /* Build 42: a company's result note and one-page tear sheet. */
   if(kind === 'result') return EQDocs.buildResultNote(p, lang);
   if(kind === 'tear') return EQDocs.buildTearSheetDoc(p, lang);
+  if(kind === 'event') return EQDocs.buildEventNote(p, lang);
+  if(kind === 'deck') return EQDocs.buildDeck(p, lang);
   if(kind === 'exec'){
     /* A company's executive summary is a summary of that company, not of the
        sector. The sector summary is still what the Sector page produces. */
@@ -738,6 +744,19 @@ function doAction(kind, act, msgTarget){
      Share does not: Share means the share sheet, on the tap that asked for it.
      Routing Share through the preview was the whole of Tejas's complaint —
      "Share button is not working directly and this is very inconvenient." */
+  /* Build 43: the document as one responsive web page (.html), to read on a
+     phone or put online. Shared like a PDF; saved where sharing is not there. */
+  if(kind === 'deck' && act !== 'web'){ act = 'web'; }
+  if(act === 'web'){
+    var q = Object.assign({}, p, { reader: true });
+    var html = buildHTML(q, kind, langs[0]), nm = fileBase(p, kind, langs[0]) + '.html';
+    var file = null; try{ file = new File([html], nm, { type:'text/html' }); }catch(e){}
+    if(file && navigator.canShare && navigator.canShare({ files:[file] })){
+      shareNow([file], shareTitle(p, kind)).then(function(r){ if(!r.ok) download(new Blob([html], { type:'text/html' }), nm); });
+    } else download(new Blob([html], { type:'text/html' }), nm);
+    msg('Web version ready: ' + nm + '. It reads on any phone; upload it anywhere to share it online.');
+    return;
+  }
   if(act === 'make' && !isPng(kind)){
     var lg0 = langs[0];
     msg('Preview open. Tap <b>Save as PDF</b>, then <b>Back</b> to return to the app.');

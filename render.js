@@ -2497,6 +2497,86 @@ function eqDisclosures(c, p){
     + 'Past performance is not indicative of future returns.</div>';
 }
 
+/* Build 43: what in the peer table is not like with like, and the inputs
+   whose prices move the margin. */
+function eqPeerChecks(c){
+  var pc = c.peerChecks; if(!pc) return '';
+  var out = '';
+  if(arr(pc.flags).length) out += '<div class="note" style="margin-top:2mm"><b>Comparability:</b> ' + arr(pc.flags).map(function(f){ return e(S(f.name)) + ' — ' + e(S(f.what)); }).join('; ') + '.</div>';
+  else if(pc.dated > 1) out += '<div class="note" style="margin-top:2mm">The peer figures are on the same basis and within 90 days of each other.</div>';
+  if(arr(pc.calendarised).length) out += tbl(['Peer','EPS on the April–March year (₹)','From','P/E on it'], arr(pc.calendarised).map(function(x){
+    return { cells:[e(S(x.name)), n(x.eps,2), e(arr(x.from).join(' and ')), x.pe == null ? '&mdash;' : n(x.pe,1) + '×'] }; }), { num:[1,3] });
+  return out;
+}
+function eqCommodity(c, p){
+  var k = c.commodity; if(!k || !arr(k.rows).length) return '';
+  var unit = moneyUnit(p) || '';
+  return '<p>A 10% rise in each input’s price, all else equal and before any pass-through, on ' + e(S(k.period)) + ' costs:</p>'
+    + tbl(['Input','Share of costs','Price','EBITDA change (' + e(unit) + ')','EBITDA change','Pass-through'], arr(k.rows).map(function(r){
+      return { cells:[e(S(r.commodity)), n(r.shareOfCostPct,1) + '%', r.price == null ? '&mdash;' : n(r.price,2) + ' ' + e(S(r.unit)),
+        r.ebitdaChange == null ? '&mdash;' : n(r.ebitdaChange,0), r.ebitdaChangePct == null ? '&mdash;' : '<span class="neg">' + n(r.ebitdaChangePct,1) + '%</span>', e(S(r.passThrough))] }; }),
+      { num:[1,3,4] });
+}
+/* The event note: one event and what it does to the call. */
+function buildEventNote(p, lang){
+  lang = lang || 'en';
+  var c = eqCo(p, (p && p.companyIndex) || 0), call = c.call, out = '', no = 0;
+  function S3(t){ no += 1; return sec(no < 10 ? '0' + no : String(no), t); }
+  var ev = arr(c.events).slice(-1)[0] || null;
+  var leadIn = '<div style="height:3mm"></div><div class="eyebrow en">Event Note' + (ev ? ' &nbsp;·&nbsp; ' + e(S(ev.date)) : '') + '</div>'
+    + '<h1 class="en" style="margin-top:1.5mm;font-size:14.3pt">' + EN(e(S(c.name) || S(c.symbol))) + '</h1>'
+    + '<div class="mut" style="margin-top:1mm;font-size:7.9pt">' + e(S(c.symbol)) + ' &nbsp;·&nbsp; ' + e(dmy(new Date().toISOString())) + '</div>'
+    + '<div style="height:.9mm;background:var(--accent);width:22mm;margin:3mm 0 4mm"></div>' + eqShareBanner()
+    + (ev ? '<div class="vb"><div class="h">' + e(S(ev.type) || 'Event') + '</div><div class="c"><div class="v">' + e(S(ev.headline)) + '</div>'
+      + (call ? '<div class="lead" style="margin-top:2mm">The call: ' + e(S(call.rating)) + ', target ₹' + n(call.target,2) + ' against ₹' + n(call.price,2) + '. Changes the case: ' + e(S(ev.changesTheCase) || 'not said') + '.</div>' : '') + '</div></div>' : '');
+  if(ev){
+    out += S3('What happened') + '<p>' + e(S(ev.whatHappened)) + '</p>'
+      + ((isNum_(ev.sizeCr) && ev.sizeCr) || (isNum_(ev.shareOfRevenuePct) && ev.shareOfRevenuePct) ? '<p>Size: ' + (isNum_(ev.sizeCr) && ev.sizeCr ? '₹' + n(ev.sizeCr,0) + ' Crs' : '') + (isNum_(ev.shareOfRevenuePct) && ev.shareOfRevenuePct ? ', ' + n(ev.shareOfRevenuePct,1) + '% of revenue' : '') + '.</p>' : '');
+    var im = ev.impact || {};
+    out += S3('What it changes') + tbl(['Measure','Change','Years'], [['Revenue', im.revenuePct], ['EBITDA', im.ebitdaPct], ['EPS', im.epsPct]].map(function(r){
+        return { cells:[r[0], isNum_(r[1]) ? (r[1] >= 0 ? '+' : '') + n(r[1],1) + '%' : '&mdash;', e(S(im.years))] }; }), { num:[1] })
+      + (S(im.reasoning) ? '<p>' + e(S(im.reasoning)) + '</p>' : '')
+      + (S(ev.why) ? '<p><b>On the case:</b> ' + e(S(ev.why)) + '</p>' : '');
+    if(arr(ev.sources).length) out += S3('Sources') + tbl(['Source','Publisher','Date'], arr(ev.sources).map(function(x){ return { cells:[e(S(x.title)), e(S(x.publisher)), e(S(x.date))] }; }));
+    var older = arr(c.events).slice(0, -1).reverse();
+    if(older.length) out += S3('Earlier events') + tbl(['Date','Type','Event'], older.map(function(x){ return { cells:[e(S(x.date)), e(S(x.type)), e(S(x.headline))] }; }));
+  } else out += S3('No event yet') + '<p class="mut">Copy the event prompt from the company’s box, and import the reply.</p>';
+  out += S3('Disclosures') + eqDisclosures(c, p);
+  var built = blocksFromBody(out);
+  return packDoc(p, lang, { B: built.B, TITLES: built.TITLES, leadIn: leadIn, runHead: 'Event Note', docName: 'Event Note',
+    shellTitle: (S(c.name) || S(c.symbol)) + ' — Event Note', toc: false, noContents: true, seedPages: 3, maxPages: 3 });
+}
+
+/* Build 43: five slides for a meeting, from the same research. A web page
+   of 16:9 slides; printed to PDF in landscape it is a deck. */
+function buildDeck(p, lang){
+  var c = eqCo(p, (p && p.companyIndex) || 0), call = c.call;
+  var nm = e(S(c.name) || S(c.symbol));
+  var ann = arr(c.financials && c.financials.annual).slice().sort(function(a, b){ return S(a.period) < S(b.period) ? -1 : 1; }).slice(-3);
+  var slide = function(t, body){ return '<section class="sl"><div class="sh">' + nm + '</div><h2>' + t + '</h2><div class="sb">' + body + '</div><div class="sf">' + e(dmy(new Date().toISOString())) + '</div></section>'; };
+  var out = '<section class="sl s1"><div class="big">' + nm + '</div><div class="sub">' + e(S(c.symbol)) + (c.sector ? ' · ' + e(S(c.sector)) : '') + '</div>'
+    + (call ? '<div class="callx">' + e(S(call.rating)) + ' · target ₹' + n(call.target,2) + ' · ' + (call.upsidePct >= 0 ? '+' : '') + n(call.upsidePct,1) + '%</div>' : '')
+    + eqShareBanner() + '</section>';
+  out += slide('The case', eqList(arr(c.thesis).slice(0, 4)));
+  out += slide('The numbers', tbl([e(moneyUnit(p) || '')].concat(ann.map(function(r){ return e(S(r.period)); })),
+    [['Revenue','revenue'],['EBITDA','ebitda'],['Net profit','netProfit'],['EPS (₹)','epsDiluted']].map(function(d){
+      return { cells:[d[0]].concat(ann.map(function(r){ return isNum_(r[d[1]]) ? n(r[d[1]],2) : '&mdash;'; })) }; }), { num:[1,2,3] }));
+  out += slide('What it is worth', (typeof figFootball === 'function' ? figFootball(c) : '') + (call ? '<p>Bear ₹' + n(call.bear,0) + ' · base · bull ₹' + n(call.bull,0) + '; weighted target ₹' + n(call.target,2) + '.</p>' : ''));
+  out += slide('What could go wrong, and what to watch', '<div class="two"><div><b>Risks</b>' + eqList(arr(c.risks).slice(0, 4).map(function(r){ return S(r.risk); })) + '</div><div><b>Catalysts</b>'
+    + eqList(arr(c.catalysts).slice(0, 4).map(function(x){ return S(x.event) + (S(x.expectedWindow) ? ' (' + S(x.expectedWindow) + ')' : ''); })) + '</div></div>'
+    + '<div class="disc">' + (eqRegistered(eqPub()) ? 'SEBI Research Analyst ' + e(S(eqPub().raNumber)) + '. ' : 'Not a SEBI-registered Research Analyst; for discussion only. ') + 'Investment in securities market are subject to market risks. Full disclosures in the research report.</div>');
+  var css = '@page{size:A4 landscape;margin:0}html,body{margin:0;background:#e9e9e9;font-family:Inter,Arial,sans-serif;color:#1b2a3a}'
+    + '.sl{box-sizing:border-box;width:100%;max-width:1100px;aspect-ratio:16/9;margin:14px auto;background:#fff;padding:4% 5%;position:relative;page-break-after:always;break-after:page;overflow:hidden}'
+    + '.sl h2{font-size:clamp(18px,3.2vw,34px);margin:.4em 0 .6em;color:#14385f}.sb{font-size:clamp(12px,1.6vw,18px);line-height:1.45}'
+    + '.sh{font-size:clamp(10px,1.1vw,13px);color:#777;text-transform:uppercase;letter-spacing:.08em}.sf{position:absolute;bottom:3%;right:5%;font-size:11px;color:#999}'
+    + '.s1{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(135deg,#14385f,#2e6bb8);color:#fff}.s1 .big{font-size:clamp(28px,5vw,56px);font-weight:800}'
+    + '.s1 .sub{opacity:.85;margin-top:.4em}.callx{margin-top:1.2em;font-size:clamp(16px,2.4vw,28px);font-weight:700}.s1 .note{background:rgba(255,255,255,.12);color:#fff;margin-top:1.2em;padding:8px 10px}'
+    + 'table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}.n,td:not(:first-child){text-align:right}'
+    + '.two{display:grid;grid-template-columns:1fr 1fr;gap:4%}.disc{margin-top:1em;font-size:11px;color:#666}svg{max-width:100%;height:auto;max-height:58%}'
+    + '@media print{html,body{background:#fff}.sl{margin:0;max-width:none;width:297mm;height:210mm;aspect-ratio:auto}}';
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + nm + ' — Slides</title><style>' + css + '</style></head><body>' + out + '</body></html>';
+}
+
 function buildCompany(p, lang){
   lang = lang || 'en';
   var rep = eqRep(p), run = rep.run || {};
@@ -2782,7 +2862,8 @@ function buildCompany(p, lang){
   var mbC = eqMultibagger(c, lang);
   if(mbC) out += S3('Multibagger detection') + mbC + eqComment(c, 'multibagger');
   var peC = eqPeers(c, lang);
-  if(peC) out += S3('Peers') + peC + eqPeerScatter(c);
+  if(peC) out += S3('Peers') + peC + eqPeerScatter(c) + eqPeerChecks(c);
+  var cmd = eqCommodity(c, p); if(cmd) out += S3('Inputs and their prices') + cmd;
 
 
   var esgC = eqEsg(c, lang);
@@ -8107,8 +8188,28 @@ function tocList(TITLES){
     }).join('') + '</div>';
 }
 
+function readerDoc(cfg){
+  var css = (cfg.extraCss || '')
+    + '\nhtml,body{background:#fff!important;}'
+    + '\n.reader{max-width:780px;margin:0 auto;padding:18px 16px 40px;font-size:15px;line-height:1.55;}'
+    + '\n.reader table{display:block;overflow-x:auto;max-width:100%;font-size:13px;}'
+    + '\n.reader svg,.reader img{max-width:100%;height:auto;}'
+    + '\n.reader figure{margin:14px 0;}'
+    + '\n.reader .ir-pair{display:block!important;}'
+    + '\n.reader .ir-pair > .ir-rail,.reader .ir-pair > .ir-prose{width:auto!important;}'
+    + '\n.reader-foot{max-width:780px;margin:0 auto 30px;padding:0 16px;font-size:12px;color:#666;}';
+  var body = '<main class="reader">' + (cfg.leadIn ? '<header>' + cfg.leadIn + '</header>' : '') + cfg.B.join('') + '</main>'
+    + '<div class="reader-foot">' + e(S(cfg.docName)) + ' · web version · ' + e(dmy(new Date().toISOString())) + '</div>';
+  return shell(cfg.shellTitle + ' (web)', 'reader-body', body, css)
+    .replace('<meta name="viewport" content="width=794, initial-scale=1">', '<meta name="viewport" content="width=device-width, initial-scale=1">')
+    .replace('<!--FIT-->', '');
+}
+
 function packDoc(p, lang, cfg){
   var B = cfg.B, TITLES = cfg.TITLES;
+  /* Build 43: the same document as one responsive web page, for reading on a
+     phone or putting online — no A4 pages, no paginator, tables that scroll. */
+  if(p && p.reader) return readerDoc(cfg);
   /* Two shapes. A long report gives page one entirely to the contents, and the
      blocks start on page two. A short one — the executive summary is four to
      six pages — cannot afford a page of contents, so its masthead sits at the
@@ -10225,7 +10326,7 @@ function finderDeepBlock(x, dd, K){
   return out;
 }
 
-global.EQDocs = { buildResultNote:buildResultNote, buildTearSheetDoc:buildTearSheetDoc, buildCompany:buildCompany, buildExec:buildExec, buildUpdate:buildUpdate, buildFinder:buildFinder,
+global.EQDocs = { buildDeck:buildDeck, buildEventNote:buildEventNote, buildResultNote:buildResultNote, buildTearSheetDoc:buildTearSheetDoc, buildCompany:buildCompany, buildExec:buildExec, buildUpdate:buildUpdate, buildFinder:buildFinder,
                    buildCompanyExec:buildCompanyExec,
                    buildSector:buildSector,
                    charts:{ financials:chartFinancials, gauge:chartGauge,

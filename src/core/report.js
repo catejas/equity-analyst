@@ -18,6 +18,7 @@ import { dcf, sensitivityGrid, impliedGrowth, multipleBands, checkWaccBuildup, j
 import { buildModel, driverSensitivity, STANDARD_FLEXES, normaliseModelRates } from './model.js';
 import { senseChecks } from './filings.js';
 import { callOf, resultNote } from './calls.js';
+import { comparability, commodityImpact } from './peers.js';
 import { assessLitigation } from './litigation.js';
 import * as forensic from './forensic.js';
 import * as metrics from './metrics.js';
@@ -758,6 +759,10 @@ function scoreCompany(c, horizonKey, run) {
     /* Build 42: the call (rating, target), the latest quarter against our
        estimate, and what the research says of guidance, results, credit,
        ownership, ESG and the risks to the call. */
+    /* Build 43. */
+    peerChecks: (() => { try { return comparability(c.peers); } catch { return null; } })(),
+    commodity: (() => { try { return commodityImpact(c); } catch { return null; } })(),
+    events: Array.isArray(c.events) ? c.events : null,
     call: callOf(c),
     resultNote: (() => { try { return resultNote(c, { forecast: forecastYears(c, modelled) }); } catch { return null; } })(),
     guidance: Array.isArray(c.guidance) ? c.guidance : null,

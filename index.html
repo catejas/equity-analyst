@@ -645,7 +645,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="07-12-2026.42";</script>
+<script>window.APP_BUILD="07-12-2026.43";</script>
 </head>
 <body>
 
@@ -3408,7 +3408,7 @@ function auditPayload(d){
    buttons. Previously only the run selected on the Sector page had document
    buttons at all, so five saved independent companies had no way to produce a
    report for any but the one on screen. */
-function docRows(kind, ready, label, hasPrev){
+function docRows(kind, ready, label, hasPrev, rec){
   var docs = [
     { k:'report', n:'Research Report' },
     { k:'exec',   n:'Executive Summary' },
@@ -3417,7 +3417,9 @@ function docRows(kind, ready, label, hasPrev){
   /* Build 25: the previous version against this one, when there is one. */
   if(hasPrev) docs.push({ k:'update', n:'Update Comparison Summary' });
   /* Build 42: the short documents between full reports. */
-  if(/^(co[123]|solo)$/.test(kind)){ docs.push({ k:'result', n:'Result Note' }); docs.push({ k:'tear', n:'Tear Sheet' }); }
+  if(/^(co[123]|solo)$/.test(kind)){ docs.push({ k:'result', n:'Result Note' }); docs.push({ k:'tear', n:'Tear Sheet' });
+    var _evc = null; try{ _evc = rec && recCo(rec); }catch(e){} if(_evc && Array.isArray(_evc.events) && _evc.events.length) docs.push({ k:'event', n:'Event Note' });
+    docs.push({ k:'deck', n:'Slides (5)' }); }
   return '<div class="docrows">' + docs.map(function(d){
     var doc = kind + ':' + d.k;
     return '<div class="docrow' + (ready ? '' : ' off') + '">'
@@ -3427,6 +3429,8 @@ function docRows(kind, ready, label, hasPrev){
           + (ready ? '' : ' disabled') + '>PDF</button>'
         + '<button class="btn" data-doc="' + doc + '" data-act="share"'
           + (ready ? '' : ' disabled') + '>Share</button>'
+        + '<button class="btn" data-doc="' + doc + '" data-act="web" title="A web page for reading on a phone or putting online"'
+          + (ready ? '' : ' disabled') + '>Web</button>'
       + '</span></div>';
   }).join('') + '</div>';
 }
@@ -3893,6 +3897,8 @@ $('#btnDoImport').addEventListener('click', function(){
        before anything below reads the reply. */
     /* Build 40: a second research tool's check, not a payload. */
     if(trySecondSource(raw)) return;
+    /* Build 43: an event for the Event Note. */
+    if(tryEvent(raw)) return;
     JOIN_NOTE = JOIN_NOTE_KEEP; JOIN_NOTE_KEEP = '';
     var gate = partsGate(raw);
     if(gate === 'held') return;
@@ -5664,9 +5670,22 @@ function coverageHtml(){
     + cv.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.rating) + (r.ratingNow && r.ratingNow !== r.rating ? ' <span class="sub2">now ' + esc(r.ratingNow) + '</span>' : '') + '</td>'
       + '<td class="n">\u20b9' + r.target + '</td><td class="n">\u20b9' + r.price + (r.priceBasis === 'live' ? '' : ' <span class="sub2">at research</span>') + '</td>'
       + '<td class="n">' + pc(r.upsidePct) + '</td><td>' + esc(r.nextResults || '\u2014') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+    + modelPortfolioHtml(cos, cv)
     + (tr.calls ? '<div class="hint" style="margin-top:6px;">A call is right when a Buy has risen, a Sell or Reduce has fallen, or a Hold is within 10%; judged on the latest price, or the price at the next call. Targets reached: ' + tr.reached + ' of ' + tr.calls
       + (tr.avgBuyReturnPct != null ? '. Average return on Buy calls: ' + pc(tr.avgBuyReturnPct) : '') + '.</div>' : '')
     + '</details>';
+}
+/* Build 43: a model portfolio of the covered companies with upside. */
+function modelPortfolioHtml(cos, cv){
+  if(!EQ.peers) return '';
+  var liq = {}; cos.forEach(function(c){ var k = String(c.symbol || '').toUpperCase(); liq[k] = c.liquidity && typeof c.liquidity.avgDailyValue === 'number' ? c.liquidity.avgDailyValue : null; });
+  var mp = EQ.peers.modelPortfolio(cv.map(function(r){ return Object.assign({}, r, { avgDailyValueCr: liq[r.symbol] }); }));
+  if(!mp.rows.length) return '<div class="hint" style="margin-top:8px;">Model portfolio: no covered company has a Buy or Hold call with 5% or more upside.</div>';
+  return '<div style="margin-top:10px;font-weight:700;font-size:12.5px;">Model portfolio</div>'
+    + '<div class="tblwrap"><table class="ftbl covtbl"><thead><tr><th>Company</th><th>Rating</th><th class="n">Upside</th><th class="n">Weight</th></tr></thead><tbody>'
+    + mp.rows.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.rating) + '</td><td class="n">' + (r.upsidePct >= 0 ? '+' : '') + r.upsidePct + '%</td><td class="n">' + r.weightPct + '%' + (r.liquidityCapped ? ' <span class="sub2">liquidity</span>' : '') + '</td></tr>'; }).join('')
+    + (mp.cashPct > 0.05 ? '<tr><td>Cash</td><td></td><td></td><td class="n">' + mp.cashPct + '%</td></tr>' : '') + '</tbody></table></div>'
+    + '<div class="hint">' + esc(mp.rule) + ' Sized for ₹1 crore. For discussion only, not advice.</div>';
 }
 function renderCoverage(){ var b = $('#coverageBox'); if(b) b.innerHTML = coverageHtml(); }
 window.renderCoverage = renderCoverage;
@@ -5682,7 +5701,7 @@ function renderCompanyPage(){
   if($('#soloAge')) $('#soloAge').innerHTML = soloCur ? ageBox(soloCur) : '';
   /* Rows for whichever saved independent company is selected, so all five of
      them can produce their documents rather than only the newest. */
-  if($('#soloDocs')) $('#soloDocs').innerHTML = docRows('solo', !!soloCur, null, !!(soloCur && prevVersion(soloCur)));
+  if($('#soloDocs')) $('#soloDocs').innerHTML = docRows('solo', !!soloCur, null, !!(soloCur && prevVersion(soloCur)), soloCur);
   if($('#soloDepth')) $('#soloDepth').innerHTML = depthBox(soloCur);
 
   var cur = coRecord();
@@ -5760,7 +5779,7 @@ function renderCompanyPage(){
             + (done ? '' : ' disabled') + '>Delete</button>'
         + '</div>'
         + (prior ? ageBox(prior) : '')
-        + docRows('co' + s.rank, done, null, !!(done && prevVersion(s.record)))
+        + docRows('co' + s.rank, done, null, !!(done && prevVersion(s.record)), s.record)
         + depthBox(done ? s.record : null)
         + '<div class="note co-msg" data-msg="' + s.rank + '"></div></div>';
     }).join('');
@@ -6602,6 +6621,7 @@ function checksBox(rec){
     + '<button type="button" class="btn xs second-btn" data-rec="' + esc(rec.id) + '" style="margin:0;">Second-source prompt</button></div>'
     + '<button type="button" class="btn xs pri getfiled-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Get filed figures from NSE</button>'
     + '<button type="button" class="btn xs xlsx-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Model in Excel (.xlsx)</button>'
+    + '<button type="button" class="btn xs event-btn" data-rec="' + esc(rec.id) + '" style="margin:6px 0 0;width:100%;">Event note prompt</button>'
     + '<div class="hint" style="margin-top:4px;">Get filed figures reads the company’s results from NSE, as fetched for this app twice a week. Filed figures takes a results XBRL (.xml) or CSV you saved yourself. The filing wins over the research.</div>'
     + declHtml(co.symbol) + '</div>';
 }
@@ -6710,6 +6730,13 @@ document.addEventListener('click', function(ev){
   if(!ev.target.closest) return;
   var fb = ev.target.closest('.filed-btn');
   if(fb){ FILED_TARGET = fb.getAttribute('data-rec'); var fi = $('#filedFile'); if(fi){ fi.value = ''; fi.click(); } return; }
+  var evb = ev.target.closest('.event-btn');
+  if(evb){
+    var er = recById(evb.getAttribute('data-rec')), ec = recCo(er); if(!ec) return;
+    deliverPrompt(EQ.peers.eventPrompt(ec), 'Event note prompt copied for ' + (ec.name || ec.symbol)
+      + '.\n\nPaste it into your research tool (add what the event is, if you know). Bring its json block back with any Import button; the Event Note appears beside the report.');
+    return;
+  }
   var gf = ev.target.closest('.getfiled-btn');
   if(gf){ getFiled(gf.getAttribute('data-rec')); return; }
   var xb = ev.target.closest('.xlsx-btn');
@@ -6795,6 +6822,24 @@ function trySecondSource(raw){
   return true;
 }
 window.trySecondSource = trySecondSource;
+function tryEvent(raw){
+  if(!window.EQ || !EQ.peers) return false;
+  var m = /```(?:json)?\s*([\s\S]*?)```/.exec(raw), t = m ? m[1] : raw, obj = null;
+  try{ obj = JSON.parse(t.trim()); }catch(e){ return false; }
+  if(!EQ.peers.isEvent(obj)) return false;
+  var sym = String(obj.event.symbol || '').toUpperCase().replace(/\.(NS|BO)$/, '');
+  var lib = libRead(), hits = lib.filter(function(r){ var c = recCo(r); return r.kind !== 'finder' && /^[TC]\|/.test(String(recLine(r) || '')) && c && String(c.symbol || '').toUpperCase().replace(/\.(NS|BO)$/, '') === sym; })
+    .sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+  if(!hits.length){ alert('No saved company research for ' + (sym || 'that company') + ', so the event has nowhere to go.'); return true; }
+  var co = recCo(hits[0]);
+  co.events = (Array.isArray(co.events) ? co.events : []).concat([obj.event]).slice(-10);
+  libWrite(lib);
+  $('#importCard').classList.add('hidden'); $('#importText').value = '';
+  renderReportPage();
+  alert('Event saved for ' + (co.name || sym) + ': ' + obj.event.headline + '\n\nThe Event Note is now in its documents.');
+  return true;
+}
+window.tryEvent = tryEvent;
 function depthBoxOnly(rec){
   if(!rec || !rec.data || !window.EQ || !EQ.completeness) return '';
   var dp;

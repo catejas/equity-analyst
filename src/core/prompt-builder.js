@@ -871,6 +871,8 @@ including pledged shares.
       "esgBrsr": { "reportYear": "FY26", "scope1": 0, "scope2": 0, "renewableEnergyPct": 0, "waterKl": 0,
         "womenOnBoardPct": 0, "ltifr": 0, "controversies": [""], "source": "BRSR in the annual report" },
       "risksToCall": { "upside": [ { "risk": "", "valuePerShare": 0 } ], "downside": [ { "risk": "", "valuePerShare": 0 } ] },
+      "commodityLinks": [ { "commodity": "the input whose price moves margins, e.g. coking coal, crude, copper",
+        "shareOfCostPct": 0, "price": 0, "unit": "", "passThrough": "how fast and how far price changes reach customers", "source": "" } ],
 
       "theses": [ { "claim": "", "mechanism": "", "evidence": "", "size": "", "by": "when" } ],
       "moat": { "barrier": "", "evidence": "", "testSurvived": "", "durability": "" },
@@ -889,7 +891,8 @@ including pledged shares.
       "peers": [ { "name": "", "symbol": "", "listed": true, "marketCap": 0, "pe": 0.0,
         "pb": 0.0, "evEbitda": 0.0, "roe": 0.0, "roa": 0.0, "revGrowth": 0.0,
         "ebitdaMargin": 0.0, "nim": 0.0, "gnpa": 0.0, "advancesGrowth": 0.0,
-        "asOf": "", "source": "", "note": "" } ],
+        "asOf": "", "source": "", "note": "",
+        "fyEndMonth": 3, "price": 0, "epsByYear": { "FY26": 0, "FY27E": 0 } } ],
 
       "historicalSectors": [ { "period": "FY25",
         "lines": [ { "name": "", "revenue": 0, "ebit": 0, "marginPct": 0.0 } ] } ],

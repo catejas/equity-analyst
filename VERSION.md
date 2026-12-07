@@ -26,7 +26,23 @@ behave and it is not a fault.
 
 ## Current build
 
-`07-12-2026.42` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`07-12-2026.43` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 43: **the rest of the plan's backlog.**
+- **Peers like with like:** figures dated far apart or mixing TTM and
+  financial-year bases are flagged under the peer table; a peer whose year
+  ends in another month has its EPS and P/E put on the April–March year
+  (the prompt now asks peers for fyEndMonth, price and epsByYear).
+- **Inputs and their prices:** each key commodity's share of costs gives the
+  EBITDA hit from a 10% price rise (the prompt asks for commodityLinks).
+- **Event Note:** a prompt for one event (an order, an acquisition, a rule
+  change); its reply, imported, becomes a 2–3 page note with the call and
+  disclosures.
+- **Model portfolio** on the coverage card: Buy and Hold calls with 5% or more
+  upside, weighted by upside over volatility, 25% cap, liquidity cap, cash.
+- **Web version** of every document (Web button): one responsive page to
+  read on a phone or put online. **Slides (5):** a five-slide deck per
+  company, landscape when printed.
 
 Build 42: **reports fit to share, filed results fetched, the drivers his.**
 Tejas's decisions of 07-12-2026.
