@@ -1,0 +1,4 @@
+# Companies whose filed results are always fetched, one NSE symbol a line.
+# The Nifty 500 is fetched as well. Add any company you research here.
+BEL
+PNB

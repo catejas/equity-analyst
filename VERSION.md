@@ -26,7 +26,24 @@ behave and it is not a fault.
 
 ## Current build
 
-`07-12-2026.41` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`07-12-2026.42` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 42: **reports fit to share, filed results fetched, the drivers his.**
+Tejas's decisions of 07-12-2026.
+- **SEBI disclosures** (the reports are shared): a Publisher card on Setup
+  (analyst, entity, SEBI RA number, RAASB membership, grievances, AI-use
+  statement) and each company's own declarations (holding at month-end,
+  compensation, officer role, market making, other interests). Every company
+  report, result note and tear sheet prints the Regulation 19, 20 and 21
+  disclosures and the standard warnings. Without a registration number, the
+  reports say up front that they are not research recommendations. The
+  coverage card shows the Regulation 16 dealing window after each report.
+- **Filed results from NSE:** "Get filed figures from NSE" reads
+  data/filings/<SYMBOL>.json, written by tools/fetch-filings.mjs (NSE's
+  financial-results and integrated-filing listings, consolidated first).
+  The scheduled job that runs it needs Tejas's go-ahead (see doc 54).
+- **Drivers:** the Scenario page now starts from the research's own rates
+  (sent in percent) and its overrides reach the report and the Excel model.
 
 Build 41: **the model, the valuation and coverage between reports.** The rest
 of the gap-analysis plan (project doc 52, builds 41–48 there, in one build).

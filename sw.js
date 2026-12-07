@@ -2,7 +2,7 @@
 /* One line to change per release, and the same line as APP_BUILD in
    index.html. The cache name carries the build, so a new build cannot be
    served out of an old cache. */
-var BUILD = '07-12-2026.41';
+var BUILD = '07-12-2026.42';
 var CACHE = 'equity-analyst-' + BUILD;
 var ASSETS = [
   './', './index.html', './manifest.webmanifest',
@@ -93,6 +93,8 @@ self.addEventListener('fetch', function(e){
      That is also why closing and reopening twice "fixed" it: the second launch
      finally had both halves from the same build. A page and its code must come
      from one build or the other, never one of each. */
+  /* Build 42: filed results change weekly; never serve them from the cache. */
+  if(url.pathname.indexOf('/data/filings/') !== -1){ return; }
   if(/\.(js|mjs)$/.test(url.pathname)){
     e.respondWith(
       fetch(e.request).then(function(res){

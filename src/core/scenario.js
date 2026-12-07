@@ -1,3 +1,4 @@
+import { normaliseModelRates } from './model.js';
 /* scenario.js — re-run the valuation on assumptions the reader chooses.
  *
  * The research supplies a base case. A reader who disagrees with one
@@ -41,7 +42,22 @@ const LENDER_SECTORS = new Set(['banking', 'nbfc', 'insurance']);
 
 /* Whichever shape it is, the valuation assumptions live in one place. */
 function assumptionsOf(company) {
-  return company?.valuation && typeof company.valuation === 'object' ? company.valuation : {};
+  const v = company?.valuation && typeof company.valuation === 'object' ? company.valuation : {};
+  /* Build 42: rates sent as percentages (11.5) are read as fractions, as the
+     report reads them since build 41, so a slider starts where the research
+     did. */
+  const f = (x) => (isNum(x) && Math.abs(x) > 1 ? x / 100 : x);
+  return { ...v, discountRate: f(v.discountRate), terminalGrowth: f(v.terminalGrowth) };
+}
+/* The company with its model rates read as fractions (build 42). */
+function asFractions(company) {
+  const m = company?.model;
+  if (!m || typeof m !== 'object' || !(isNum(m.years) && Array.isArray(m.sectors))) return company;
+  const n = normaliseModelRates(m);
+  if (!n.scaled) return company;
+  const v = company.valuation && typeof company.valuation === 'object' ? company.valuation : null;
+  const f = (x) => (isNum(x) && Math.abs(x) > 1 ? x / 100 : x);
+  return { ...company, model: n.model, valuation: v ? { ...v, discountRate: f(v.discountRate), terminalGrowth: f(v.terminalGrowth) } : v };
 }
 
 /* The drivers worth exposing. Not every field in the model — the ones a
@@ -87,6 +103,7 @@ function reportedBase(company) {
 
 /** What the research itself assumed, so a slider can start there. */
 export function baseValues(company) {
+  company = asFractions(company);
   const m = driversOf(company);
   const v = assumptionsOf(company);
   const sectors = Array.isArray(m?.sectors) ? m.sectors : [];
@@ -109,7 +126,7 @@ export function baseValues(company) {
  */
 export function applyOverrides(company, overrides = {}) {
   if (!driversOf(company)) return company;
-  const out = clone(company);
+  const out = clone(asFractions(company));
   const drivers = driversOf(out);
   const o = overrides || {};
 
