@@ -470,7 +470,11 @@ export function crossSources(payloadOrCompany, file, { index = 0, now = new Date
   const toUnit = 1e7 / (payload ? divisorOf(payload) : 1e7);
   const basis = /standalone/i.test(S(payload?.run?.reporting?.basis) + ' ' + S(c?.financials?.basis)) ? 'standalone' : 'consolidated';
   const src = {};
-  if (file.sources.screener) src.screener = { rows: arr(file.sources.screener.annual), basis: file.sources.screener.basis, url: file.sources.screener.url };
+  /* Build 46: like with like. Screener's page on the research's own basis
+     when the job fetched it; otherwise the one it has, named as such. */
+  const sc = file.sources.screener;
+  if (sc) { const sb = sc.bases && sc.bases[basis] ? sc.bases[basis] : null;
+    src.screener = sb ? { rows: arr(sb.annual), basis, url: sb.url } : { rows: arr(sc.annual), basis: sc.basis, url: sc.url }; }
   if (file.sources.groww) {
     const g = file.sources.groww.bases || {};
     const b = g[basis] ? basis : Object.keys(g)[0];

@@ -199,15 +199,20 @@ export function politeClient({ fetchFn = fetch, timeoutMs = 20000, pauseMs = 150
 
 export async function fetchCompany(symbol, { client, name = null, log = () => {} } = {}) {
   const sources = {}, errors = [];
-  /* Screener: consolidated first; a company without subsidiaries has only
-     the standalone page, which then carries the figures. */
+  /* Screener: both pages, so the research is compared on its own basis
+     (PNB's research is standalone; BEL's consolidated). A company without
+     subsidiaries has only the standalone page. */
+  const bases = {};
   for (const [basis, path] of [['consolidated', `/company/${encodeURIComponent(symbol)}/consolidated/`], ['standalone', `/company/${encodeURIComponent(symbol)}/`]]) {
     const r = await client.get('https://www.screener.in' + path);
     if (r.status === 200) {
       const p = parseScreener(r.text, { basis });
-      if (p.annual.length) { sources.screener = Object.assign(p, { url: 'https://www.screener.in' + path }); name = name || p.name; break; }
+      if (p.annual.length) { bases[basis] = { url: 'https://www.screener.in' + path, annual: p.annual, quarterly: p.quarterly, lender: p.lender }; name = name || p.name; }
     } else errors.push('Screener ' + basis + ': ' + (r.why || r.status));
   }
+  const first = bases.consolidated || bases.standalone;
+  if (first) sources.screener = { source: 'Screener.in', name, unit: 'crore', basis: bases.consolidated ? 'consolidated' : 'standalone',
+    url: first.url, lender: first.lender, annual: first.annual, quarterly: first.quarterly, bases };
   /* Groww: the page named for the company. */
   for (const slug of growwSlugs(name)) {
     const url = 'https://groww.in/stocks/' + slug;
