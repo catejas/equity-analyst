@@ -80,15 +80,18 @@ export const SECTOR_INDEX = Object.freeze({
 });
 /* Upstox's instrument names for NSE indices differ in places from NSE's own
    (it abbreviates). Both are tried. */
+/* Upstox's own names for the NSE indices (case matters). All 25 checked on
+   08-12-2026 against Upstox's published instruments file, from GitHub
+   (tools/probe-sources.mjs, mode=probe); two were in the wrong case. */
 const UPSTOX_INDEX = {
   'nifty 50': 'Nifty 50', 'nifty 500': 'Nifty 500', 'nifty bank': 'Nifty Bank', 'nifty it': 'Nifty IT', 'nifty pharma': 'Nifty Pharma',
   'nifty auto': 'Nifty Auto', 'nifty fmcg': 'Nifty FMCG', 'nifty metal': 'Nifty Metal', 'nifty realty': 'Nifty Realty',
   'nifty energy': 'Nifty Energy', 'nifty media': 'Nifty Media', 'nifty psu bank': 'Nifty PSU Bank',
   'nifty private bank': 'Nifty Pvt Bank', 'nifty financial services': 'Nifty Fin Service',
-  'nifty infrastructure': 'Nifty Infra', 'nifty consumer durables': 'Nifty Consr Durbl',
+  'nifty infrastructure': 'Nifty Infra', 'nifty consumer durables': 'NIFTY CONSR DURBL',
   'nifty healthcare index': 'NIFTY HEALTHCARE', 'nifty oil & gas': 'NIFTY OIL AND GAS',
   'nifty india consumption': 'Nifty Consumption', 'nifty capital markets': 'Nifty Capital Mkt',
-  'nifty india defence': 'Nifty Ind Defence', 'nifty india digital': 'Nifty Ind Digital',
+  'nifty india defence': 'Nifty Ind Defence', 'nifty india digital': 'NIFTY IND DIGITAL',
   'nifty india tourism': 'Nifty Ind Tourism', 'nifty transportation & logistics': 'Nifty Trans Logis',
   'nifty chemicals': 'Nifty Chemicals',
 };

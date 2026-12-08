@@ -18,6 +18,7 @@ import { dcf, sensitivityGrid, impliedGrowth, multipleBands, checkWaccBuildup, j
 import { buildModel, driverSensitivity, STANDARD_FLEXES, normaliseModelRates } from './model.js';
 import { senseChecks } from './filings.js';
 import { callOf, resultNote } from './calls.js';
+import { withPublished } from './season.js';
 import { comparability, commodityImpact } from './peers.js';
 import { factorScores } from './quant.js';
 import { assessLitigation } from './litigation.js';
@@ -799,7 +800,8 @@ function scoreCompany(c, horizonKey, run) {
     commodity: (() => { try { return commodityImpact(c); } catch { return null; } })(),
     events: Array.isArray(c.events) ? c.events : null,
     call: callOf(c),
-    resultNote: (() => { try { return resultNote(c, { forecast: forecastYears(c, modelled) }); } catch { return null; } })(),
+    resultNote: (() => { try { return resultNote(withPublished(c), { forecast: forecastYears(c, modelled) }); } catch { return null; } })(),
+    publishedQuarters: c.publishedQuarters ?? null,
     guidance: Array.isArray(c.guidance) ? c.guidance : null,
     nextResults: c.nextResults ?? null,
     creditRating: Array.isArray(c.creditRating) ? c.creditRating : null,

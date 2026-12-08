@@ -138,6 +138,9 @@ export function isinFor(symbolOrName) {
   const k = String(symbolOrName || '').trim().toUpperCase();
   if (!k) return null;
   if (isIsin(lib[k])) return lib[k];
+  /* Build 49: a renamed company's old symbol (see prices.js RENAMED). */
+  const RENAMED = { CAREERP: 'CPCAP', ZOMATO: 'ETERNAL' };
+  if (RENAMED[k] && isIsin(lib[RENAMED[k]])) return lib[RENAMED[k]];
   /* A name rather than a ticker: match a single unambiguous prefix. Several
      matches is not a match — picking one would be guessing, and a guessed
      ISIN is the failure this library exists to prevent. */

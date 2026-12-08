@@ -90,6 +90,13 @@ export async function loadInstrumentMap(url = 'data/nse-instruments.json') {
   return _instrumentMap;
 }
 
+/* Build 49: old NSE symbols that research tools still write, and the symbol
+   the same listed company trades under now (same ISIN). Checked against the
+   ISIN, never guessed: CAREERP is Career Point Ltd, now CP Capital (CPCAP,
+   INE521J01018), its education business demerged as Career Point Edutech;
+   ZOMATO is Eternal Ltd (ETERNAL, INE758T01015). */
+export const RENAMED = Object.freeze({ CAREERP: 'CPCAP', ZOMATO: 'ETERNAL' });
+
 export function instrumentKeyFor(symbol, map, isin = null) {
   /* An ISIN stated in the payload beats everything: it is the specific
      answer for this company. */
@@ -106,7 +113,7 @@ export function instrumentKeyFor(symbol, map, isin = null) {
     if (fromLibrary) return `NSE_EQ|${fromLibrary}`;
   } catch { /* the library is optional */ }
 
-  const hit = map?.[k];
+  const hit = map?.[k] ?? (RENAMED[k] ? map?.[RENAMED[k]] : undefined);
   if (!hit) return null;
   return hit.startsWith('NSE_EQ|') || hit.startsWith('BSE_EQ|') ? hit : `NSE_EQ|${hit}`;
 }

@@ -2366,15 +2366,20 @@ function eqRisksToCall(c){
 function eqResultLines(rn, unit){
   var NAME = { revenue:'Revenue', ebitda:'EBITDA', netProfit:'Net profit', epsDiluted:'EPS, diluted (₹)' };
   var pc = function(v){ return v == null ? '&mdash;' : '<span class="' + (v < 0 ? 'neg' : '') + '">' + (v >= 0 ? '+' : '') + n(v,1) + '%</span>'; };
-  return tbl([e(rn.quarter) + (rn.filed ? ' (filed)' : '') + ' · ' + e(unit), 'Actual', 'Year on year', 'Quarter on quarter', 'Our estimate', 'Against it', 'Consensus', 'Against it'],
+  return tbl([e(rn.quarter) + (rn.filed ? ' (filed)' : rn.published ? ' (published, ' + e(S(rn.published)) + ')' : '') + ' · ' + e(unit), 'Actual', 'Year on year', 'Quarter on quarter', 'Our estimate', 'Against it', 'Consensus', 'Against it'],
     arr(rn.lines).map(function(l){ return { cells:[NAME[l.key] || l.key, n(l.actual,2), pc(l.yoyPct), pc(l.qoqPct), l.estimate == null ? '&mdash;' : n(l.estimate,2), pc(l.vsEstimatePct), l.consensus == null ? '&mdash;' : n(l.consensus,2), pc(l.vsConsensusPct)] }; }),
     { num:[1,2,3,4,5,6,7] });
+}
+/* Build 49: a quarter taken from the published statements, not the research. */
+function eqPublishedNote(rn){
+  return rn && rn.published ? '<p class="note">' + e(rn.quarter) + ' is not in the research yet: its figures are the published statements (' + e(S(rn.published))
+    + '), fetched by the daily job, and are a cross-check until the research is updated or the exchange filing is brought in.</p>' : '';
 }
 function eqResultsBlock(c, p){
   var rn = c.resultNote; if(!rn || !rn.available) return '';
   var unit = moneyUnit(p) || '';
   var nx = rn.next || {}, est = nx.estimate || {};
-  return '<p>The latest reported quarter is <b>' + e(rn.quarter) + '</b>: ' + (rn.verdict === 'beat' || rn.verdict === 'miss' || rn.verdict === 'in line'
+  return eqPublishedNote(rn) + '<p>The latest reported quarter is <b>' + e(rn.quarter) + '</b>: ' + (rn.verdict === 'beat' || rn.verdict === 'miss' || rn.verdict === 'in line'
       ? 'net profit was <b>' + e(rn.verdict) + '</b> against ' + e(rn.verdictOn) + '.' : 'it is ' + e(rn.verdict) + '.') + '</p>'
     + eqResultLines(rn, unit)
     + '<p style="margin-top:2mm"><b>Next: ' + e(S(nx.quarter)) + '</b>' + (nx.date ? ', due ' + e(S(nx.date)) : '') + '. Our estimate: revenue '
@@ -2430,7 +2435,7 @@ function buildResultNote(p, lang){
           ? 'Net profit for ' + e(rn.quarter) + ' was a ' + e(rn.verdict) + ' against ' + e(rn.verdictOn) + '.'
           : e(rn.quarter) + ' is not judged beat or miss: the research gave no consensus for it, and the company’s quarterly pattern could not be read.') : e(S(rn.reason))) + '</div></div></div>' : '');
   if(rn.available){
-    out += S3('The quarter') + eqResultLines(rn, moneyUnit(p) || '');
+    out += S3('The quarter') + eqPublishedNote(rn) + eqResultLines(rn, moneyUnit(p) || '');
     var re = c.operating && c.operating.recentEvent;
     if(re && arr(re.highlights).length) out += S3('What the company said') + eqList(re.highlights)
       + (S(re.nextQuarterGuidance) ? '<p><b>Guidance for the next quarter:</b> ' + e(S(re.nextQuarterGuidance)) + '</p>' : '');

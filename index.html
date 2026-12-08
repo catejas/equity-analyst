@@ -100,6 +100,8 @@ nav button.on{background:var(--grad-gold);border-color:transparent;color:var(--g
 #finderTable .finfo{display:inline-block;margin-left:5px;width:16px;height:16px;border-radius:50%;border:1px solid var(--line);
   font:700 10px/14px Georgia,serif;text-align:center;color:var(--ink3);cursor:pointer;vertical-align:1px;}
 /* Build 48: Scenario. */
+.covalerts .covact{display:flex;gap:6px;margin-top:5px;}
+.covalerts .covact .btn{margin:0;flex:1;}
 .scn-bar{position:sticky;top:var(--hdrh,0px);z-index:20;margin:12px -4px 0;padding:10px 12px;border-radius:12px;
   background:var(--surf);border:1px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.08);}
 .scn-bar .sv{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
@@ -697,7 +699,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="07-12-2026.48";</script>
+<script>window.APP_BUILD="08-12-2026.49";</script>
 </head>
 <body>
 
@@ -1571,7 +1573,9 @@ window.headCase = headCase; window.appHeadCase = appHeadCase;
    record (the daily cross-check against published statements) are not part
    of the research, so they must not make an identical reply look new. */
 function sameResearch(a, b){
-  var strip = function(k, v){ return k === 'crossCheck' ? undefined : v; };
+  /* The app's own notes on a saved reply (the daily cross-check, a published
+     quarter, the rupee check) are not part of the research. */
+  var strip = function(k, v){ return k === 'crossCheck' || k === 'publishedQuarters' || k === 'currencyCheck' ? undefined : v; };
   try{ return JSON.stringify(a, strip) === JSON.stringify(b, strip); }catch(e){ return false; }
 }
 /* Build 47: folding. Cards with data-fold and details.fold[data-fold] start
@@ -5835,7 +5839,12 @@ function coverageHtml(){
   var al = EQ.calls.alerts(cos, LIVE), cv = EQ.calls.coverage(cos, LIVE), tr = EQ.calls.trackRecord(CALLS, LIVE);
   var pc = function(v){ return v == null ? '\u2014' : (v >= 0 ? '+' : '') + (Math.round(v * 10) / 10) + '%'; };
   return '<h2><span>Coverage</span> <span class="tag' + (al.length ? '' : ' ok') + '">' + (al.length ? al.length + ' alert' + (al.length === 1 ? '' : 's') : 'no alerts') + '</span></h2>'
-    + (al.length ? '<ul class="covalerts">' + al.map(function(a){ return '<li class="' + a.level + '"><b>' + esc(a.name) + ':</b> ' + esc(a.what) + '</li>'; }).join('') + '</ul>' : '')
+    + (al.length ? '<ul class="covalerts">' + al.map(function(a){
+        var act = '';
+        if(a.kind === 'season'){ var rid = recIdOfSym(a.symbol);
+          if(rid) act = '<div class="covact"><button class="btn xs pri" data-doc="rec-' + esc(rid) + ':result" data-act="make">Result Note</button>'
+            + '<button class="btn xs season-upd" data-rec="' + esc(rid) + '">Copy Update Prompt</button></div>'; }
+        return '<li class="' + a.level + '"><b>' + esc(a.name) + ':</b> ' + esc(a.what) + act + '</li>'; }).join('') + '</ul>' : '')
     + resultsCalendarHtml(cos)
     + '<details class="fdet covdet"' + (al.length ? '' : ' open') + '><summary>' + cv.length + ' Compan' + (cv.length === 1 ? 'y' : 'ies') + ' · Track Record '
       + (tr.calls ? tr.right + ' of ' + tr.calls + ' calls right (' + tr.hitRatePct + '%)' : 'starts once prices move') + '</summary>'
@@ -5849,6 +5858,34 @@ function coverageHtml(){
       + (tr.avgBuyReturnPct != null ? '. Average return on Buy calls: ' + pc(tr.avgBuyReturnPct) : '') + '.</div>' : '')
     + '</details>';
 }
+/* Build 49: the latest saved record of a symbol, for the alerts' buttons. */
+function recIdOfSym(sym){
+  var hit = latestOnly(companyRecords()).filter(function(r){ return symOf(recCo(r)) === String(sym || '').toUpperCase(); })[0];
+  return hit ? hit.id : null;
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target && ev.target.closest && ev.target.closest('.season-upd'); if(!b) return;
+  var r = recById(b.getAttribute('data-rec')); if(!r) return;
+  var co = recCo(r); updateNow(r, (co && (co.name || co.symbol)) || 'the company');
+});
+/* Build 49: once a day, every covered company's published figures are read
+   quietly, so a quarter that came out shows on the coverage card without
+   opening each company. A few seconds apart, to be gentle on the phone. */
+function seasonSweep(force){
+  var today = new Date().toISOString().slice(0, 10);
+  if(!force && get('eq.seasonDay', '') === today) return Promise.resolve(0);
+  var ids = latestOnly(companyRecords()).map(function(r){ return r.id; });
+  set('eq.seasonDay', today);
+  var i = 0;
+  var next = function(){
+    if(i >= ids.length){ try{ renderCoverage(); }catch(e){} return Promise.resolve(ids.length); }
+    var id = ids[i++]; AUTO_TRIED[id] = 1;
+    return getFiled(id, { silent: true }).catch(function(){}).then(function(){ return new Promise(function(res){ setTimeout(res, 800); }); }).then(next);
+  };
+  return next();
+}
+window.seasonSweep = seasonSweep;
+setTimeout(function(){ try{ if(navigator.webdriver && get('eq.seasonTest', '') !== 'on') return; seasonSweep(false); }catch(e){} }, 6000);
 /* Build 45: the results calendar, and the same dates for the phone's calendar. */
 function resultsCalendarHtml(cos){
   if(!EQ.calls.resultsCalendar) return '';
@@ -7110,7 +7147,10 @@ function getFiled(id, opts){
     if(!hit) return null;
     var chk = null, xc = null;
     if(rows.length) chk = EQ.filings.applyFiled(hit.data, { kind: 'NSE XBRL', name: 'fetched ' + when, rows: rows });
-    if(hasSrc){ xc = EQ.filings.crossSources(hit.data, j); var hc = (hit.data.companies || [])[0]; if(hc && xc) hc.crossCheck = xc; }
+    var sn = null;
+    if(hasSrc){ xc = EQ.filings.crossSources(hit.data, j); var hc = (hit.data.companies || [])[0]; if(hc && xc) hc.crossCheck = xc;
+      /* Build 49: a quarter published that the research does not have yet. */
+      if(hc && EQ.season){ try{ sn = EQ.season.seasonNote(hit.data, j); }catch(e){ sn = null; } if(sn) hc.publishedQuarters = sn; else delete hc.publishedQuarters; } }
     if(!libWrite(lib)) return null;
     renderReportPage();
     if(!opts.silent){
@@ -7118,11 +7158,13 @@ function getFiled(id, opts){
       if(chk) msgs.push('NSE filing (fetched ' + when + ', ' + chk.periods.join(', ') + '): ' + chk.agree + ' of ' + chk.compared + ' agree within 1%'
         + (chk.differ ? '; ' + chk.differ + ' differ, and the filed figure is now used' : '') + (chk.added ? '; ' + chk.added + ' added' : '') + '.');
       else msgs.push('NSE did not answer the fetch job, so there is no filing for ' + sym + ' yet.');
+      if(sn) msgs.push(sn.quarters.map(function(q){ return q.period; }).join(', ') + ' published (' + sn.source + '), newer than the research (' + (sn.researchLatest || 'no quarters') + '). The Result Note now reviews it; update the research to take it in.');
       if(xc) msgs.push('Published statements (' + xc.sources.map(function(x){ return x.name; }).join(', ') + ', fetched ' + when + '): ' + xc.agree + ' of ' + xc.compared + ' agree within 2%'
         + (xc.differ ? '; the research differs on ' + xc.differ : '') + (xc.sourcesDiffer ? '; the sources disagree with each other on ' + xc.sourcesDiffer : '') + '. Details in the report, under “How the figures were checked”.');
       alert(msgs.join('\n\n'));
     }
-    return { filing: chk, cross: xc };
+    if(sn && typeof renderCoverage === 'function') try{ renderCoverage(); }catch(e){}
+    return { filing: chk, cross: xc, season: sn };
   }).catch(function(){
     noteMissing(sym);
     if(!opts.silent) alert('No figures for ' + sym + ' yet. The daily job fetches every company the app has asked for.\n\n'

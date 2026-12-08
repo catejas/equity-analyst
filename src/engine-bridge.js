@@ -42,6 +42,7 @@ import * as workbook from './core/workbook.js';
 import * as calls from './core/calls.js';
 import * as peers from './core/peers.js';
 import * as quant from './core/quant.js';
+import * as season from './core/season.js';
 
 /* The price layer looks companies up in the library the app keeps on the
    device. Wiring it here keeps prices.js free of storage, so it still runs
@@ -56,7 +57,7 @@ const EQ = Object.freeze({
   scoring, rubrics, ranking, model, valuation, metrics, technicals,
   forensic, litigation, multibagger, integrity, schema, prompt, report,
   compare, store, repair, compose, screen, indicators, models, prices, instruments, commentary, scenario,
-  completeness, fx, update, readcheck, finder, filings, workbook, calls, peers, quant,
+  completeness, fx, update, readcheck, finder, filings, workbook, calls, peers, quant, season,
 
   // The three calls the shell actually makes.
   buildPrompt: prompt.buildResearchPrompt,

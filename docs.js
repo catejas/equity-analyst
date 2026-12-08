@@ -22,6 +22,16 @@ var DOC_SUBJECT = null;
 
 /* An independent company's documents are built from its own record, whichever
    of the saved ones is selected. */
+function recPayload(id){
+  var r = typeof recById === 'function' ? recById(id) : null;
+  if(!r || !r.data) return null;
+  try{
+    var b = EQ.buildReport(r.data);
+    if(!b.ok) return null;
+    return { meta: { sector: (r.data.run && r.data.run.sector) || null, subSector: (r.data.run && r.data.run.subSector) || null,
+      analysis_datetime: new Date(r.ts).toISOString() }, report: b.report, warnings: b.warnings || [], companyIndex: 0, standalone: true };
+  }catch(e){ return null; }
+}
 function soloPayload(){
   var solo = soloRecord();
   if(!solo || !solo.data) return null;
@@ -56,6 +66,9 @@ function currentPayload(kind){
      payload, addressed by the picker in its own box — not through the Saved
      Company Research list, which is what made its PDF button hand over whichever
      company that list was showing. */
+  /* Build 49: a document addressed to one saved record ("rec-<id>:result"),
+     for the buttons on the coverage card's alerts. */
+  if(DOC_SUBJECT && DOC_SUBJECT.indexOf('rec-') === 0) return recPayload(DOC_SUBJECT.slice(4));
   if(DOC_SUBJECT === 'solo' || kind === 'solo'){
     if(typeof soloRecord !== 'function') return null;
     return soloPayload();

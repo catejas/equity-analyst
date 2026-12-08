@@ -26,7 +26,26 @@ behave and it is not a fault.
 
 ## Current build
 
-`07-12-2026.48` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`08-12-2026.49` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 49: **results season.** Tejas, 08-12-2026 ("Build next phase"; he chose
+results season, using fetched data, and a portfolio tracker, plus the small
+open items).
+- **A quarter published before the research has it:** the daily job's
+  published statements (Screener.in, on the research's basis) are read once a
+  day for every company. A quarter newer than the research's is noted on the
+  company (never written into the research's own figures), and:
+  - the coverage card raises an alert with its growth on a year ago, and
+    buttons for the Result Note and the update prompt;
+  - the Result Note reviews it, labelled "published", with a note that it is
+    a cross-check until the research is updated or the filing brought in.
+- **Fixed:** the fetcher sorted quarters as text (Q4FY26 above Q2FY27); an
+  identical reply pasted again was saved as a new version once the rupee
+  check had run (since build 22).
+- **Housekeeping:** CAREERP and ZOMATO read as their current listings (CPCAP,
+  ETERNAL; same ISINs); the 25 Upstox index names checked against Upstox's
+  own file, two corrected to its case (NIFTY CONSR DURBL, NIFTY IND
+  DIGITAL); the unused src/data/provider.js removed.
 
 Build 48: **headings with &, and the Sectors, Scenario and Score redesign.**
 Tejas, 07-12-2026.

@@ -27,7 +27,7 @@ const r2 = (v) => (isNum(v) ? Math.round(v * 100) / 100 : v);
 
 /* The money unit the payload uses, as a divisor from rupees. */
 export const UNIT_DIVISOR = { crore: 1e7, lakh: 1e5, million: 1e6, billion: 1e9, thousand: 1e3, '': 1 };
-function divisorOf(payload) {
+export function divisorOf(payload) {
   const u = S(payload?.run?.reporting?.unit).toLowerCase();
   const map = { cr: 'crore', crore: 'crore', crores: 'crore', lakh: 'lakh', lakhs: 'lakh', lac: 'lakh', lacs: 'lakh',
     million: 'million', mn: 'million', billion: 'billion', bn: 'billion', thousand: 'thousand', absolute: '', units: '' };

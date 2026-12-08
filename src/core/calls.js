@@ -12,6 +12,8 @@ const S = (v) => (v == null ? '' : String(v).trim());
 const arr = (v) => (Array.isArray(v) ? v : []);
 const r2 = (v) => (isNum(v) ? Math.round(v * 100) / 100 : null);
 
+import { withPublished, seasonAlert } from './season.js';
+
 export const BANDS = [['Buy', 15], ['Hold', -5], ['Reduce', -15], ['Sell', -Infinity]];
 export function ratingFor(upsidePct) {
   if (!isNum(upsidePct)) return null;
@@ -135,6 +137,12 @@ export function alerts(companies, live = {}, { now = new Date() } = {}) {
       if (isNum(call.bear) && lp <= call.bear)
         out.push({ symbol: call.symbol, name: call.name, level: 'red', what: `At ₹${r2(lp)}, below the bear case of ₹${call.bear}: the thesis needs checking.` });
     }
+    /* Build 49: a quarter the daily job has seen published, that the
+       research does not have yet. It replaces the "came out, bring the
+       figures" reminder for that quarter. */
+    let sa = null;
+    try { sa = seasonAlert(c, resultNote(withPublished(c))); } catch { sa = null; }
+    if (sa) out.push({ symbol: call.symbol, name: call.name, level: 'amber', kind: 'season', quarter: sa.quarter, what: sa.what });
     const nr = c.nextResults && S(c.nextResults.date);
     const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(nr) || /^(\d{4})-(\d{2})-(\d{2})/.exec(nr);
     if (m) {
@@ -142,7 +150,7 @@ export function alerts(companies, live = {}, { now = new Date() } = {}) {
       const days = Math.round((d - new Date(now)) / 864e5);
       if (days >= 0 && days <= 7) out.push({ symbol: call.symbol, name: call.name, level: 'amber',
         what: `${S(c.nextResults.quarter) || 'Results'} due ${days === 0 ? 'today' : 'in ' + days + ' day' + (days === 1 ? '' : 's')}: make the result preview.` });
-      else if (days < 0 && days >= -10) out.push({ symbol: call.symbol, name: call.name, level: 'amber',
+      else if (days < 0 && days >= -10 && !(sa && sa.quarter === S(c.nextResults.quarter).toUpperCase().replace(/\s+/g, ''))) out.push({ symbol: call.symbol, name: call.name, level: 'amber',
         what: `${S(c.nextResults.quarter) || 'Results'} came out ${-days} day${days === -1 ? '' : 's'} ago: bring the filed figures and make the result review.` });
     }
   }
@@ -221,7 +229,7 @@ export function resultNote(c, { forecast = null, now = new Date() } = {}) {
   const n = nextQ(P);
   const nyNo = Number(n.slice(-2));
   const preview = quarterEstimate(c, n, fYear('FY' + String(nyNo).padStart(2, '0')));
-  return { available: true, quarter: P, filed: !!latest.filed, lines, verdict, verdictOn: np && np.vsConsensusPct != null ? 'consensus' : 'our estimate',
+  return { available: true, quarter: P, filed: !!latest.filed, published: latest.published || null, lines, verdict, verdictOn: np && np.vsConsensusPct != null ? 'consensus' : 'our estimate',
     yoyQuarter: yoy ? S(yoy.period) : null, qoqQuarter: qoq ? S(qoq.period) : null, next: { quarter: n, estimate: preview,
       date: c?.nextResults && S(c.nextResults.date) || null, consensus: c?.nextResults && c.nextResults.consensus || null } };
 }
