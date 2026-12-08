@@ -1,21 +1,21 @@
 {
- "at": "2026-12-08T11:53:09.683Z",
- "tried": 0,
- "written": 0,
+ "at": "2026-12-08T16:23:16.401Z",
+ "tried": 3,
+ "written": 3,
  "failed": [],
  "sources": {
   "nse": {
    "ok": 0,
-   "failed": 0
+   "failed": 3
   },
   "screener": {
-   "ok": 0,
+   "ok": 3,
    "failed": 0
   },
   "groww": {
-   "ok": 0,
-   "failed": 0
+   "ok": 1,
+   "failed": 2
   }
  },
- "known": 9
+ "known": 12
 }
