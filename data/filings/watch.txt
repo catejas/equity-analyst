@@ -2,3 +2,10 @@
 # The Nifty 500 is fetched as well. Add any company you research here.
 BEL
 PNB
+BANKINDIA
+CANBK
+GRSE
+JPPOWER
+MAZDOCK
+SBIN
+SPICEJET
