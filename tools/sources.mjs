@@ -103,7 +103,9 @@ export function parseScreener(html, { basis = null } = {}) {
   const merge = (a, b) => { const m = {}; for (const r of a.concat(b)) m[r.period] = Object.assign(m[r.period] || {}, r); return Object.values(m); };
   const annual = merge(merge(screenerTable(h, 'profit-loss'), screenerTable(h, 'balance-sheet')), screenerTable(h, 'cash-flow'))
     .sort((a, b) => (a.period < b.period ? 1 : -1));
-  const quarterly = screenerTable(h, 'quarters', { quarter: true }).sort((a, b) => (a.period < b.period ? 1 : -1));
+  /* Newest first by fiscal quarter, not as text (as text Q4FY26 sorts above Q2FY27). */
+  const qk = (p) => { const m = /^Q([1-4])FY(\d{2})$/.exec(String(p || '')); return m ? Number(m[2]) * 4 + Number(m[1]) : -1; };
+  const quarterly = screenerTable(h, 'quarters', { quarter: true }).sort((a, b) => qk(b.period) - qk(a.period));
   const lender = annual.some((r) => isNum(r.financingProfit));
   return { source: 'Screener.in', name, basis, lender, unit: 'crore', annual, quarterly };
 }

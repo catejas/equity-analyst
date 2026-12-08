@@ -72,3 +72,26 @@ if (process.env.PROBE_DUMP) {
     await new Promise((s) => setTimeout(s, 1500));
   }
 }
+
+/* Build 49: check the app's Upstox index names against Upstox's own published
+ * instruments file (the public download its API documentation points to). */
+try {
+  const { createGunzip } = await import('node:zlib');
+  const { Readable } = await import('node:stream');
+  const url = 'https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz';
+  const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60000) });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const chunks = [];
+  for await (const ch of Readable.fromWeb(res.body).pipe(createGunzip())) chunks.push(ch);
+  const all = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  const idx = all.filter((x) => x.segment === 'NSE_INDEX').map((x) => x.instrument_key.replace(/^NSE_INDEX\|/, ''));
+  const src = (await import('node:fs')).readFileSync(new URL('../src/core/finder.js', import.meta.url), 'utf8');
+  const block = /const UPSTOX_INDEX = \{([\s\S]*?)\};/.exec(src)[1];
+  const wanted = [...block.matchAll(/:\s*'([^']+)'/g)].map((m) => m[1]);
+  const have = new Set(idx);
+  console.log(`UPSTOX INDEX CHECK: ${idx.length} NSE indices published by Upstox`);
+  for (const w of wanted) {
+    const near = have.has(w) ? '' : ' — nearest: ' + idx.filter((x) => x.toLowerCase().split(/\s+/).some((t) => t.length > 3 && w.toLowerCase().includes(t))).slice(0, 4).join(' | ');
+    console.log(`  ${have.has(w) ? 'ok     ' : 'MISSING'} ${w}${near}`);
+  }
+} catch (e) { console.log('UPSTOX INDEX CHECK failed: ' + e.message); }
