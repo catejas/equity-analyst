@@ -26,7 +26,29 @@ behave and it is not a fault.
 
 ## Current build
 
-`08-12-2026.49` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+`08-12-2026.50` — methodology 2.0.0, payload schema 5.0.0, framework v5.
+
+Build 50: **less work for the research tool, and your own portfolio.** The
+second and third parts of Tejas's choice of 08-12-2026.
+- **Figures filled from the published statements** (the daily job's
+  Screener.in files), only where the research left them out, and marked:
+  - **peers:** ROE, revenue growth and EBITDA margin of each listed peer from
+    its latest full year; the peer table marks them with a small "p" and
+    says where they came from;
+  - **the Sector Finder:** each bellwether's latest quarter against the same
+    quarter a year earlier, its EPS history and trailing EPS, after a screen
+    is saved and once a day; the price check then re-runs on them, and the
+    follow-up stops asking for what was filled. On the real 22-11 screen,
+    SBIN in Banking is filled from its file;
+  - Fetch Now and the daily job now also fetch the peers, the bellwethers and
+    the holdings.
+- **My Portfolio** (Companies page, folded): dated buys and sells (with
+  charges), valued at the latest price; average cost, realised and
+  unrealised gain, XIRR for each holding and in total, weight against the
+  model portfolio; flags when a holding is rated Reduce or Sell, below the
+  bear case, past the target, over 25% of the whole, or not researched yet;
+  transactions as a CSV. Kept on the device and in backups. Not advice: a
+  record of the reader's own decisions set against the research.
 
 Build 49: **results season.** Tejas, 08-12-2026 ("Build next phase"; he chose
 results season, using fetched data, and a portfolio tracker, plus the small

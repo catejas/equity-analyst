@@ -2,7 +2,7 @@
 /* One line to change per release, and the same line as APP_BUILD in
    index.html. The cache name carries the build, so a new build cannot be
    served out of an old cache. */
-var BUILD = '08-12-2026.49';
+var BUILD = '08-12-2026.50';
 var CACHE = 'equity-analyst-' + BUILD;
 var ASSETS = [
   './', './index.html', './manifest.webmanifest',
@@ -31,6 +31,8 @@ var ASSETS = [
   './src/core/peers.js',
   './src/core/quant.js',
   './src/core/season.js',
+  './src/core/fetched.js',
+  './src/core/portfolio.js',
   './src/core/readcheck.js',
   './src/core/known-keys.js',
   './src/core/dimensions.js',

@@ -5749,13 +5749,20 @@ function eqPeers(c, lang){
   pr.forEach(function(x){
     var vals = cols.map(function(k){ return peerVal(x, k[0]); });
     if(vals.every(function(v){ return v == null; })){ empty.push(S(x.name)); }
+    var ff = x.filledFrom && arr(x.filledFrom.fields);
     rows.push({ cells:['<b>' + e(S(x.name)) + '</b>'].concat(vals.map(function(v, i){
-      return v == null ? '<span class="mut">—</span>' : n(v, cols[i][2]); })) });
+      return v == null ? '<span class="mut">—</span>' : n(v, cols[i][2]) + (ff && ff.indexOf(cols[i][0]) >= 0 ? '<sup>p</sup>' : ''); })) });
   });
+  /* Build 50: figures filled from the peers' published statements. */
+  var filledP = pr.filter(function(x){ return x.filledFrom && arr(x.filledFrom.fields).length; });
   var w = cols.length === 8 ? ['20%','12%','8%','8%','9%','9%','9%','9%','16%'].slice(0, 9)
     : ['24%','14%','10%','12%','10%','15%','15%'];
   var out = tbl(['Company'].concat(cols.map(function(k){ return k[1]; })), rows,
     { num:cols.map(function(_, i){ return i + 1; }), headWrap:true, widths:w });
+  if(filledP.length){ var NM = { roe:'ROE', revGrowth:'revenue growth', ebitdaMargin:'EBITDA margin' };
+    out += '<div class="mut" style="margin-top:1.2mm"><sup>p</sup> Not in the research; from the published statements (' + e(S(filledP[0].filledFrom.source)) + ', '
+      + e(S(filledP[0].filledFrom.fy)) + ', ' + e(S(filledP[0].filledFrom.basis)) + '), worked out by the app: '
+      + filledP.map(function(x){ return e(S(x.name)) + ' (' + arr(x.filledFrom.fields).map(function(k){ return NM[k] || k; }).join(', ') + ')'; }).join('; ') + '.</div>'; }
   var asOf = pr.map(function(x){ return S(x.asOf); }).filter(Boolean)[0];
   out += '<div class="mut" style="margin-top:1.2mm">' + e(S(c.name) || S(c.symbol))
     + '’s row is computed by the application from its own accounts'

@@ -19,6 +19,7 @@ import { buildModel, driverSensitivity, STANDARD_FLEXES, normaliseModelRates } f
 import { senseChecks } from './filings.js';
 import { callOf, resultNote } from './calls.js';
 import { withPublished } from './season.js';
+import { fillPeers } from './fetched.js';
 import { comparability, commodityImpact } from './peers.js';
 import { factorScores } from './quant.js';
 import { assessLitigation } from './litigation.js';
@@ -772,7 +773,9 @@ function scoreCompany(c, horizonKey, run) {
     management: c.management ?? null,
     capitalAllocation: c.capitalAllocation ?? null,
     mispricing: c.mispricing ?? null,
-    peers: c.peers ?? null,
+    /* Build 50: a peer figure the research left out, from the peer's
+       published statements (the app's note, kept apart from the research). */
+    peers: (() => { const fx = c.publishedPeers && c.publishedPeers.facts; if (!fx || !c.peers) return c.peers ?? null; try { return fillPeers(c.peers, fx).peers; } catch { return c.peers; } })(),
     esg: c.esg ?? null,
     /* The institutional analysis blocks. Carried through to the documents as
        the model supplied them: these are stated figures with a stated basis,

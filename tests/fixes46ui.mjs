@@ -98,7 +98,8 @@ await p.route('https://api.github.com/**', async (r) => { dispatched = { url: r.
 await p.evaluate(() => { document.getElementById('ghTokenInput').closest('details').open = true; });
 await p.fill('#ghTokenInput', 'github_pat_TEST0000000000000000000000'); await p.click('#btnGhSave'); await p.waitForTimeout(200);
 await p.click('#btnFetchNow'); await p.waitForTimeout(800);
-ok('with a token: the job is started from the phone for every company', dispatched && /actions\/workflows\/filings\.yml\/dispatches$/.test(dispatched.url) && dispatched.auth === 'Bearer github_pat_TEST0000000000000000000000' && JSON.parse(dispatched.body).inputs.symbols === 'BEL', dispatched && dispatched.body);
+/* Since build 50 the job is also asked for each company's listed peers (BEL's research lists five). */
+ok('with a token: the job is started from the phone for every company and its peers', dispatched && /actions\/workflows\/filings\.yml\/dispatches$/.test(dispatched.url) && dispatched.auth === 'Bearer github_pat_TEST0000000000000000000000' && JSON.parse(dispatched.body).inputs.symbols === 'ASTRAMICRO BDL BEL DATAPATTNS HAL MAZDOCK', dispatched && dispatched.body);
 const bk = await p.evaluate(() => JSON.stringify(backupObject().settings));
 ok('the token never goes into a backup', !/github_pat_/.test(bk));
 

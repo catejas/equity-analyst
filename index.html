@@ -101,6 +101,11 @@ nav button.on{background:var(--grad-gold);border-color:transparent;color:var(--g
   font:700 10px/14px Georgia,serif;text-align:center;color:var(--ink3);cursor:pointer;vertical-align:1px;}
 /* Build 48: Scenario. */
 .covalerts .covact{display:flex;gap:6px;margin-top:5px;}
+/* Build 50: the portfolio form and table. */
+.portform{gap:8px;}
+.portform > *{min-width:0;box-sizing:border-box;}
+input[type=date]{min-height:46px;}
+.porttbl .sub2,#watchBox .covtbl .sub2{display:block;}
 .covalerts .covact .btn{margin:0;flex:1;}
 .scn-bar{position:sticky;top:var(--hdrh,0px);z-index:20;margin:12px -4px 0;padding:10px 12px;border-radius:12px;
   background:var(--surf);border:1px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.08);}
@@ -145,7 +150,7 @@ details.fold .docrows{margin-top:0;}
 label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
   color:var(--ink3);margin:14px 0 5px;}
 label:first-of-type{margin-top:0;}
-input[type=text],input[type=password],select,textarea{
+input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{
   width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surf2);
   border:1px solid var(--line);border-radius:11px;padding:12px 13px;appearance:none;
   transition:border-color .15s ease,box-shadow .15s ease;
@@ -699,7 +704,7 @@ body.previewing{overflow:hidden;}
 .lg-row i{flex:0 0 auto;}
 .footer{font-size:11.5px;color:var(--ink3);text-align:center;padding:24px 8px;line-height:1.6;}
 </style>
-<script>window.APP_BUILD="08-12-2026.49";</script>
+<script>window.APP_BUILD="08-12-2026.50";</script>
 </head>
 <body>
 
@@ -796,6 +801,8 @@ body.previewing{overflow:hidden;}
   <div class="card runbox" id="coverageBox"></div>
   <!-- Build 48: companies followed before they are researched. -->
   <div class="card runbox" id="watchBox" data-fold="watch"></div>
+  <!-- Build 50: the reader's own holdings. -->
+  <div class="card runbox" id="portBox" data-fold="port"></div>
 
   <div id="coBoxes"></div>
 
@@ -1575,7 +1582,7 @@ window.headCase = headCase; window.appHeadCase = appHeadCase;
 function sameResearch(a, b){
   /* The app's own notes on a saved reply (the daily cross-check, a published
      quarter, the rupee check) are not part of the research. */
-  var strip = function(k, v){ return k === 'crossCheck' || k === 'publishedQuarters' || k === 'currencyCheck' ? undefined : v; };
+  var strip = function(k, v){ return k === 'crossCheck' || k === 'publishedQuarters' || k === 'publishedPeers' || k === 'currencyCheck' ? undefined : v; };
   try{ return JSON.stringify(a, strip) === JSON.stringify(b, strip); }catch(e){ return false; }
 }
 /* Build 47: folding. Cards with data-fold and details.fold[data-fold] start
@@ -5923,7 +5930,7 @@ function modelPortfolioHtml(cos, cv){
     + (mp.cashPct > 0.05 ? '<tr><td>Cash</td><td></td><td></td><td class="n">' + mp.cashPct + '%</td></tr>' : '') + '</tbody></table></div>'
     + '<div class="hint">' + esc(mp.rule) + ' Sized for ₹1 crore. For discussion only, not advice.</div>';
 }
-function renderCoverage(){ var b = $('#coverageBox'); if(b) b.innerHTML = coverageHtml(); try{ renderWatch(); }catch(e){} }
+function renderCoverage(){ var b = $('#coverageBox'); if(b) b.innerHTML = coverageHtml(); try{ renderWatch(); }catch(e){} try{ renderPortfolio(); }catch(e){} }
 
 /* Build 48: the accounting-quality rank. Each covered company's forensic
    score (the accrual, cash-conversion and balance-sheet tests in forensic.js),
@@ -6024,6 +6031,95 @@ function refreshWatch(){
   return Promise.all(due.map(function(w){ return watchPrice(w.symbol).then(function(p){ if(p != null && w.price == null){ w.price = p; } return p; }); }))
     .then(function(){ watchSave(); renderWatch(); });
 }
+/* Build 50: the reader's own portfolio (eq.portfolio): dated buys and sells,
+   valued at the latest price, with gains, XIRR, weights against the model
+   portfolio, and what the research says about each holding. A record of the
+   reader's own decisions, kept on the device and in backups. */
+var PORT = []; try{ PORT = JSON.parse(get('eq.portfolio', '[]')) || []; }catch(e){ PORT = []; }
+function portSave(){ try{ set('eq.portfolio', JSON.stringify(PORT)); }catch(e){} }
+function portCalls(){
+  var out = {};
+  try{ latestOnly(companyRecords()).forEach(function(r){ var c = recCo(r), k = symOf(c); if(!k) return; var cl = EQ.calls.callOf(c); if(cl) out[k] = { rating: cl.rating, target: cl.target, bear: cl.bear }; }); }catch(e){}
+  return out;
+}
+function portModel(){
+  try{
+    var cos = latestOnly(companyRecords()).map(recCo).filter(Boolean);
+    var cv = EQ.calls.coverage(cos, LIVE); if(!cv.length) return null;
+    var mp = EQ.peers.modelPortfolio(cv), m = {}; mp.rows.forEach(function(r){ m[r.symbol] = r.weightPct; }); return m;
+  }catch(e){ return null; }
+}
+function inr(v, d){ return v == null ? '—' : '₹' + Number(v).toLocaleString('en-IN', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+function renderPortfolio(){
+  var box = $('#portBox'); if(!box || !window.EQ || !EQ.portfolio) return;
+  var sm = EQ.portfolio.summary(PORT, LIVE, { calls: portCalls(), model: portModel() });
+  var t = sm.total, pc = function(v){ return v == null ? '—' : '<span class="' + (v < 0 ? 'neg' : 'pos') + '">' + (v >= 0 ? '+' : '') + v.toFixed(1) + '%</span>'; };
+  var open = sm.rows.filter(function(r){ return r.open; }), closed = sm.rows.filter(function(r){ return !r.open; });
+  var today = new Date().toISOString().slice(0, 10);
+  box.innerHTML = '<h2><span>My Portfolio</span> <span class="tag">' + t.holdings + '</span></h2>'
+    + '<div class="fold-sum">' + (t.holdings ? 'Worth ' + inr(t.value) + (t.unrealisedPct != null ? ' · ' + (t.unrealisedPct >= 0 ? '+' : '') + t.unrealisedPct.toFixed(1) + '% on cost' : '') + (t.xirrPct != null ? ' · XIRR ' + t.xirrPct.toFixed(1) + '%' : '') + (sm.alerts.filter(function(a){ return a.level !== 'info'; }).length ? ' · ' + sm.alerts.filter(function(a){ return a.level !== 'info'; }).length + ' to look at' : '') : 'Record what you hold: its value, gains and XIRR, against the research. Open to add.') + '</div>'
+    + '<p class="hint" style="margin-top:4px;">Your own holdings, kept on this device: each buy and sell with its date, valued at the latest price. Not advice; a record of your own decisions set against the research.</p>'
+    + '<div class="grid2 portform" style="grid-template-columns:1.3fr 1fr;">'
+      + '<input type="text" id="ptSym" placeholder="NSE symbol" autocapitalize="characters" autocorrect="off" spellcheck="false" style="margin:0;">'
+      + '<select id="ptSide" style="margin:0;"><option value="buy">Buy</option><option value="sell">Sell</option></select>'
+      + '<input type="number" id="ptQty" placeholder="Quantity" inputmode="decimal" min="0" step="any" style="margin:0;">'
+      + '<input type="number" id="ptPrice" placeholder="Price ₹" inputmode="decimal" min="0" step="any" style="margin:0;">'
+      + '<input type="date" id="ptDate" value="' + today + '" max="' + today + '" style="margin:0;">'
+      + '<input type="number" id="ptCharges" placeholder="Charges ₹" inputmode="decimal" min="0" step="any" style="margin:0;">'
+    + '</div><button class="btn sm pri" id="btnPortAdd" style="margin:8px 0 0;width:100%;">Add Transaction</button>'
+    + (sm.alerts.length ? '<ul class="covalerts" style="margin-top:10px;">' + sm.alerts.map(function(a){ return '<li class="' + (a.level === 'info' ? '' : a.level) + '"><b>' + esc(a.symbol) + ':</b> ' + esc(a.what) + '</li>'; }).join('') + '</ul>' : '')
+    + (open.length ? '<div class="tblwrap" style="margin-top:10px;"><table class="ftbl covtbl porttbl"><thead><tr><th>Holding</th><th class="n">Value</th><th class="n">Gain</th><th class="n">XIRR</th><th class="n">Weight</th></tr></thead><tbody>'
+      + open.map(function(r){ return '<tr><td><b>' + esc(r.symbol) + '</b><span class="sub2">' + r.qty + ' at ' + inr(r.avgCost, 2) + (r.call ? ' · ' + esc(r.call.rating) : '') + '</span></td>'
+        + '<td class="n">' + inr(r.value) + '<span class="sub2">' + (r.price != null ? inr(r.price, 2) : 'no price yet') + '</span></td>'
+        + '<td class="n">' + (r.unrealised != null ? inr(r.unrealised) : '—') + '<span class="sub2">' + pc(r.unrealisedPct) + '</span></td>'
+        + '<td class="n">' + pc(r.xirrPct) + '</td>'
+        + '<td class="n">' + (r.weightPct != null ? r.weightPct.toFixed(1) + '%' : '—') + (r.modelPct != null ? '<span class="sub2">model ' + r.modelPct.toFixed(1) + '%</span>' : '') + '</td></tr>'; }).join('')
+      + '<tr class="tot"><td><b>Total</b><span class="sub2">invested ' + inr(t.invested) + '</span></td><td class="n"><b>' + (t.unpriced ? '\u2014' : inr(t.value)) + '</b></td><td class="n">' + (t.unrealised != null ? inr(t.unrealised) : '—') + '<span class="sub2">' + pc(t.unrealisedPct) + '</span></td><td class="n">' + pc(t.xirrPct) + '</td><td class="n">100%</td></tr>'
+      + '</tbody></table></div>'
+      + '<div class="hint" style="margin-top:4px;">Realised gains to date: ' + inr(t.realised) + '. XIRR is the annual return on the money as it went in and out; it is shown once there is a month of history.' + (t.unpriced ? ' ' + t.unpriced + ' holding' + (t.unpriced === 1 ? ' has' : 's have') + ' no price yet, so the totals wait for it.' : '') + '</div>' : '')
+    + (PORT.length ? '<details class="fold" data-fold="port:txns"><summary>Transactions<span class="fs-r">' + PORT.length + '</span></summary><div class="fold-body">'
+      + '<div class="tblwrap"><table class="ftbl covtbl"><thead><tr><th>Date</th><th>Holding</th><th class="n">Quantity</th><th class="n">Price</th><th></th></tr></thead><tbody>'
+      + PORT.slice().sort(function(a, b){ return a.date < b.date ? 1 : -1; }).map(function(x){ return '<tr><td>' + esc(dmyTs(Date.parse(x.date + 'T00:00:00Z'))) + '</td><td>' + (x.side === 'sell' ? 'Sold ' : 'Bought ') + esc(x.symbol) + '</td><td class="n">' + x.qty + '</td><td class="n">' + inr(x.price, 2) + '</td>'
+        + '<td class="n"><button class="btn xs dang port-del" data-id="' + esc(x.id) + '" style="margin:0;">Delete</button></td></tr>'; }).join('')
+      + '</tbody></table></div><button class="btn xs" id="btnPortCsv" style="margin:6px 0 0;width:100%;">Download Transactions (CSV)</button></div></details>'
+      + (closed.length ? '<div class="hint" style="margin-top:4px;">Sold out of: ' + closed.map(function(r){ return esc(r.symbol) + ' (' + inr(r.realised) + (r.xirrPct != null ? ', XIRR ' + r.xirrPct.toFixed(1) + '%' : '') + ')'; }).join('; ') + '.</div>' : '') : '')
+    + '<div class="note" id="portMsg"></div>';
+}
+function portAdd(){
+  var price = ($('#ptPrice') || {}).value, sy = String(($('#ptSym') || {}).value || '').toUpperCase().replace(/\.(NS|BO)$/, '').trim();
+  var go = function(pr){
+    var c = EQ.portfolio.cleanTxn({ symbol: sy, side: ($('#ptSide') || {}).value, qty: ($('#ptQty') || {}).value, price: pr, date: ($('#ptDate') || {}).value, charges: ($('#ptCharges') || {}).value });
+    if(!c.ok){ alert(c.why); return null; }
+    PORT.push(c.txn); portSave(); setFold('port', true);
+    if(!LIVE[c.txn.symbol]) watchPrice(c.txn.symbol).then(function(){ renderPortfolio(); });
+    renderPortfolio(); return c.txn;
+  };
+  if(String(price || '').trim()) return go(price);
+  /* No price typed: today's close, when the price source answers. */
+  if(!sy){ alert('Type an NSE symbol.'); return null; }
+  return watchPrice(sy).then(function(p){ if(p == null){ alert('Type the price: the price source did not answer for ' + sy + '.'); return null; } return go(p); });
+}
+function refreshPortfolio(){
+  var syms = {}; PORT.forEach(function(t){ syms[t.symbol] = 1; });
+  var today = new Date().toISOString().slice(0, 10);
+  var due = Object.keys(syms).filter(function(k){ return !(LIVE[k] && LIVE[k].day === today); });
+  if(!due.length) return Promise.resolve(0);
+  return Promise.all(due.map(function(k){ return watchPrice(k); })).then(function(){ renderPortfolio(); return due.length; });
+}
+window.portAdd = portAdd; window.renderPortfolio = renderPortfolio; window.PORT_LIST = function(){ return PORT; };
+document.addEventListener('click', function(ev){
+  var t = ev.target; if(!t || !t.closest) return;
+  if(t.closest('#btnPortAdd')){ portAdd(); return; }
+  var d = t.closest('.port-del');
+  if(d){ var id = d.getAttribute('data-id'), x = PORT.filter(function(q){ return q.id === id; })[0]; if(!x) return;
+    if(!confirm('Delete this transaction: ' + (x.side === 'sell' ? 'sold ' : 'bought ') + x.qty + ' ' + x.symbol + ' on ' + dmyTs(Date.parse(x.date + 'T00:00:00Z')) + '?')) return;
+    PORT = PORT.filter(function(q){ return q.id !== id; }); portSave(); renderPortfolio(); return; }
+  if(t.closest('#btnPortCsv')){
+    var blob = new Blob([EQ.portfolio.csvOf(PORT)], { type: 'text/csv' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'my-portfolio-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000); return; }
+});
+setTimeout(function(){ try{ refreshPortfolio(); }catch(e){} }, 5000);
 window.watchAdd = watchAdd; window.renderWatch = renderWatch; window.WATCH_LIST = function(){ return WATCH; };
 document.addEventListener('click', function(ev){
   var t = ev.target; if(!t || !t.closest) return;
@@ -6408,7 +6504,7 @@ function renderFinder(){
       : 'Deep Dive on the ' + sc.shortlist.length + ' Shortlisted Sectors') : 'Deep Dive';
   }
   if($('#btnFinderDelete')) $('#btnFinderDelete').disabled = !rec;
-  if($('#finderAge')) $('#finderAge').innerHTML = rec ? ageBox(rec) : '';
+  if($('#finderAge')) $('#finderAge').innerHTML = rec ? ageBox(rec) + publishedFillNote(rec) : '';
   if($('#finderSteps')) $('#finderSteps').innerHTML = finderStepsHtml(rec, sc);
   if($('#finderTray')){
     var tr_ = trayRead();
@@ -6527,6 +6623,7 @@ function saveFinder(d){
     alert(word + '\n\nTop 3 Sectors: ' + (t3.length ? t3.map(function(x){ return x.name; }).join(', ') : 'none fully scored yet')
       + '.\n\nThe app is now checking the returns against index and stock prices; the ranking updates when it finishes.');
     verifyFinder(rec.id);
+    finderFillPublished(rec.id);
   };
   if(pendingImport.mergeInto){
     var lib = libRead(), hit = lib.filter(function(r){ return r.id === pendingImport.mergeInto; })[0];
@@ -6549,6 +6646,56 @@ function saveFinder(d){
     ? 'Saved as the latest Sector Finder screen. The previous one is kept; the Sector Screen PDF shows what moved.'
     : 'Sector Finder screen saved.');
 }
+/* Build 50: bellwether figures the screen left out (the latest quarter, the
+   EPS history, trailing EPS), filled from each company's published statements
+   once the daily job has them. Figures the reply gave are never replaced; a
+   filled figure says where it came from. A follow-up still asks for anything
+   that could not be filled. Under browser tests only when asked (eq.fillTest),
+   since the repo's own data files would change the older suites' screens. */
+var FILL_BUSY = false;
+function bwNeeds(b){
+  var q = b && b.quarter, isN = function(v){ return typeof v === 'number' && isFinite(v); };
+  var qOk = q && isN(q.revenue) && isN(q.revenuePrev) && isN(q.profit) && isN(q.profitPrev);
+  var epsN = (Array.isArray(b && b.eps) ? b.eps : []).filter(function(e){ return e && isN(e.eps); }).length;
+  return !qOk || epsN < 3 || !isN(b && b.epsTtm);
+}
+function finderFillPublished(id){
+  try{ if(navigator.webdriver && get('eq.fillTest', '') !== 'on') return Promise.resolve(null); }catch(e){}
+  if(FILL_BUSY || !window.EQ || !EQ.fetched) return Promise.resolve(null);
+  var rec = recById(id); if(!rec || !rec.data) return Promise.resolve(null);
+  var syms = [];
+  (rec.data.sectors || []).forEach(function(s){ (s && s.bellwethers || []).forEach(function(b){ var sy = symOf(b); if(sy && bwNeeds(b) && syms.indexOf(sy) < 0) syms.push(sy); }); });
+  if(!syms.length) return Promise.resolve(0);
+  FILL_BUSY = true;
+  var files = {}, i = 0;
+  var worker = function(){
+    if(i >= syms.length) return Promise.resolve();
+    var sy = syms[i++];
+    return filingsFile(sy).then(function(f){ files[sy] = f; }, function(){ noteMissing(sy); }).then(worker);
+  };
+  return Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]).then(function(){
+    FILL_BUSY = false;
+    var lib = libRead(), hit = lib.filter(function(x){ return x.id === id; })[0];
+    if(!hit || !hit.data) return 0;
+    var r = EQ.fetched.fillFinder(hit.data, files);
+    if(!r.filled.length) return 0;
+    var prev = hit.data.publishedFill && hit.data.publishedFill.filled || [];
+    r.payload.publishedFill = { at: new Date().toISOString(), filled: prev.concat(r.filled) };
+    hit.data = r.payload;
+    if(!libWrite(lib)) return 0;
+    renderReportPage();
+    if(finderNeedsCheck(hit)) verifyFinder(id);
+    return r.filled.length;
+  }, function(){ FILL_BUSY = false; return 0; });
+}
+window.finderFillPublished = finderFillPublished;
+function publishedFillNote(rec){
+  var pf = rec && rec.data && rec.data.publishedFill; if(!pf || !pf.filled || !pf.filled.length) return '';
+  var cos = {}; pf.filled.forEach(function(x){ cos[x.symbol] = 1; });
+  return '<div class="hint" style="margin-top:4px;">' + Object.keys(cos).length + ' bellwether compan' + (Object.keys(cos).length === 1 ? 'y' : 'ies')
+    + ' filled by the app from published statements (latest quarter, EPS history) where the reply left them out, ' + esc(dmyTs(Date.parse(pf.at))) + '.</div>';
+}
+setTimeout(function(){ try{ var fr = finderRecord(); if(fr) finderFillPublished(fr.id); }catch(e){} }, 9000);
 /* The app's own check of the returns: the sector index from Upstox, or the
    bellwether stocks where no index answers. Never blocks; a failure leaves
    the research's figures in place, marked "not checked". */
@@ -7134,6 +7281,19 @@ function filingsFile(sym){
   };
   return tryAt(0);
 }
+/* Build 50: each listed peer's latest full year from its published
+   statements (ROE, revenue growth, EBITDA margin), for the report to fill what
+   the research left out. A peer the job has not fetched yet is asked for. */
+function peerFacts(data){
+  var c = data && (data.companies || [])[0];
+  var self = symOf(c);
+  var syms = (Array.isArray(c && c.peers) ? c.peers : []).map(function(x){ return symOf(x); }).filter(function(x, i, a){ return x && x !== self && a.indexOf(x) === i; }).slice(0, 12);
+  if(!syms.length || !EQ.fetched) return Promise.resolve(null);
+  var facts = {};
+  return Promise.all(syms.map(function(sy){
+    return filingsFile(sy).then(function(f){ var x = EQ.fetched.annualFacts(f); if(x) facts[sy] = x; }, function(){ noteMissing(sy); });
+  })).then(function(){ return { at: new Date().toISOString(), facts: facts }; });
+}
 function getFiled(id, opts){
   opts = opts || {};
   var r = recById(id), co = recCo(r); if(!co) return Promise.resolve(null);
@@ -7151,6 +7311,10 @@ function getFiled(id, opts){
     if(hasSrc){ xc = EQ.filings.crossSources(hit.data, j); var hc = (hit.data.companies || [])[0]; if(hc && xc) hc.crossCheck = xc;
       /* Build 49: a quarter published that the research does not have yet. */
       if(hc && EQ.season){ try{ sn = EQ.season.seasonNote(hit.data, j); }catch(e){ sn = null; } if(sn) hc.publishedQuarters = sn; else delete hc.publishedQuarters; } }
+    /* Build 50: the peers' published statements, for figures the research left out. */
+    return peerFacts(hit.data).then(function(pf){
+    var hc2 = (hit.data.companies || [])[0];
+    if(hc2){ if(pf && Object.keys(pf.facts).length) hc2.publishedPeers = pf; else delete hc2.publishedPeers; }
     if(!libWrite(lib)) return null;
     renderReportPage();
     if(!opts.silent){
@@ -7164,7 +7328,8 @@ function getFiled(id, opts){
       alert(msgs.join('\n\n'));
     }
     if(sn && typeof renderCoverage === 'function') try{ renderCoverage(); }catch(e){}
-    return { filing: chk, cross: xc, season: sn };
+    return { filing: chk, cross: xc, season: sn, peers: pf };
+    });
   }).catch(function(){
     noteMissing(sym);
     if(!opts.silent) alert('No figures for ' + sym + ' yet. The daily job fetches every company the app has asked for.\n\n'
@@ -7179,6 +7344,12 @@ function allSymbols(){
   var seen = {}; companyRecords().forEach(function(r){ var s = symOf(recCo(r)); if(s) seen[s] = 1; });
   /* Build 48: the watchlist's companies are fetched too. */
   try{ WATCH.forEach(function(w){ if(w.symbol) seen[w.symbol] = 1; }); }catch(e){}
+  /* Build 50: and the reader's own holdings. */
+  try{ PORT.forEach(function(t){ if(t.symbol) seen[t.symbol] = 1; }); }catch(e){}
+  /* Build 50: their listed peers, and the Finder's bellwethers, so their
+     published figures can fill what the research left out. */
+  try{ latestOnly(companyRecords()).forEach(function(r){ var c = recCo(r); (Array.isArray(c && c.peers) ? c.peers : []).forEach(function(x){ var s2 = symOf(x); if(s2 && x.listed !== false) seen[s2] = 1; }); }); }catch(e){}
+  try{ var fr = finderRecord && finderRecord(); if(fr && EQ.fetched) EQ.fetched.bellwetherSymbols(fr.data).forEach(function(s3){ seen[s3] = 1; }); }catch(e){}
   return Object.keys(seen).sort();
 }
 function dispatchFetch(symbols){
