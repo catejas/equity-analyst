@@ -94,4 +94,5 @@ try {
     const near = have.has(w) ? '' : ' — nearest: ' + idx.filter((x) => x.toLowerCase().split(/\s+/).some((t) => t.length > 3 && w.toLowerCase().includes(t))).slice(0, 4).join(' | ');
     console.log(`  ${have.has(w) ? 'ok     ' : 'MISSING'} ${w}${near}`);
   }
+  console.log('UPSTOX INDEX NAMES: ' + idx.slice().sort().join(' | '));
 } catch (e) { console.log('UPSTOX INDEX CHECK failed: ' + e.message); }
